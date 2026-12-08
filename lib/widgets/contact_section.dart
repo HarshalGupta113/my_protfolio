@@ -1,15 +1,17 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:responsive_framework/responsive_framework.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
+import 'grand_line_components.dart';
 import 'visual_effects.dart';
 
 class ContactSection extends StatefulWidget {
-  const ContactSection({Key? key}) : super(key: key);
+  final VoidCallback? onBackToTop;
+
+  const ContactSection({super.key, this.onBackToTop});
 
   @override
   State<ContactSection> createState() => _ContactSectionState();
@@ -19,9 +21,9 @@ class _ContactSectionState extends State<ContactSection> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _subjectController = TextEditingController();
   final _messageController = TextEditingController();
   bool _sending = false;
+  bool _sentSuccess = false;
 
   static const _inbox = 'harshalgupta113@gmail.com';
 
@@ -29,14 +31,19 @@ class _ContactSectionState extends State<ContactSection> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _subjectController.dispose();
     _messageController.dispose();
     super.dispose();
   }
 
   Future<void> _launchURL(String url) async {
-    if (await canLaunchUrl(Uri.parse(url))) {
-      await launchUrl(Uri.parse(url));
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(
+        uri,
+        mode: kIsWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.externalApplication,
+      );
     }
   }
 
@@ -45,10 +52,12 @@ class _ContactSectionState extends State<ContactSection> {
 
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
-    final subject = _subjectController.text.trim();
     final message = _messageController.text.trim();
 
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _sentSuccess = false;
+    });
 
     var delivered = false;
     try {
@@ -63,9 +72,7 @@ class _ContactSectionState extends State<ContactSection> {
               'name': name,
               'email': email,
               '_replyto': email,
-              '_subject': subject.isNotEmpty
-                  ? 'Portfolio: $subject'
-                  : 'Portfolio Contact',
+              '_subject': 'Grand Line Dispatch from $name',
               'message': message,
               '_template': 'table',
               '_captcha': 'false',
@@ -80,496 +87,532 @@ class _ContactSectionState extends State<ContactSection> {
       delivered = false;
     }
 
-    if (!mounted) return;
-    setState(() => _sending = false);
+    if (!context.mounted) return;
+    setState(() {
+      _sending = false;
+      _sentSuccess = delivered;
+    });
 
     if (delivered) {
       _nameController.clear();
       _emailController.clear();
-      _subjectController.clear();
       _messageController.clear();
-      _showThankYouDialog(context);
       return;
     }
 
     final mailto = Uri.encodeFull(
-      'mailto:$_inbox?subject=${subject.isNotEmpty ? subject : 'Portfolio Contact'}&body='
+      'mailto:$_inbox?subject=Grand Line Dispatch from $name&body='
       'Name: $name\nEmail: $email\n\n$message',
     );
     await _launchURL(mailto);
-    if (!mounted) return;
-    _showMessage(
-      context,
-      'Could not send directly. Your email app was opened as a backup.',
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isMobile = AppBreakpoints.isMobile(context);
+    final bool isCompact = AppBreakpoints.isCompact(context);
+
+    return Column(
+      children: [
+        SectionContainer(
+          backgroundColor: AppColors.oceanNavy,
+          topDivider: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StitchSectionHeader(
+                icon: Icons.call_outlined,
+                chapterLabel: 'Chapter VI · Open Frequency',
+                title: 'Send a Den Den Mushi',
+                isMobile: isMobile,
+              ),
+              const SizedBox(height: 32),
+              if (isCompact)
+                Column(
+                  children: [
+                    _buildHailShipPanel(),
+                    const SizedBox(height: 24),
+                    _buildDispatchFormPanel(context, isMobile),
+                  ],
+                )
+              else
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(flex: 5, child: _buildHailShipPanel()),
+                      const SizedBox(width: 28),
+                      Expanded(
+                        flex: 7,
+                        child: _buildDispatchFormPanel(context, isMobile),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        _StitchFooter(onBackToTop: widget.onBackToTop),
+      ],
     );
   }
 
-  void _showMessage(BuildContext context, String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: const Color(0xFF1A1A1A),
-        content: Text(
-          text,
-          style: GoogleFonts.poppins(color: Colors.white70),
+  Widget _buildHailShipPanel() {
+    return ScrollReveal(
+      staggerIndex: 0,
+      style: RevealStyle.fadeUp,
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.deepSea,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.ropeWood, width: 2),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.oceanNavy,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: AppColors.pirateGold, width: 2),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'assets/images/den_den_mushi.jpg',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) =>
+                          const DenDenMushiArtwork(),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Hail the Ship Directly',
+                  style: AppTypography.heading(
+                    color: AppColors.parchment,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Recruiting a Flutter & Software Navigator or planning an ambitious voyage? Drop a bottle-mail scroll or signal me directly.',
+                  style: AppTypography.sans(
+                    color: AppColors.textSecondary,
+                    fontSize: 14,
+                    height: 1.6,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.only(top: 16),
+              decoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: AppColors.darkOutlineVariant),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: () => _launchURL('mailto:$_inbox'),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.mail_outline_rounded,
+                            color: AppColors.treasureGold,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              _inbox,
+                              style: AppTypography.mono(
+                                color: AppColors.treasureGold,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _LinkChip(
+                        icon: FontAwesomeIcons.github,
+                        label: 'GitHub',
+                        onTap: () =>
+                            _launchURL('https://github.com/harshalgupta113'),
+                      ),
+                      _LinkChip(
+                        icon: FontAwesomeIcons.linkedinIn,
+                        label: 'LinkedIn',
+                        onTap: () => _launchURL(
+                          'https://www.linkedin.com/in/harshal-g-510624136/',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  InputDecoration _inputDecoration(String label, String hint) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: GoogleFonts.poppins(
-        color: Colors.white,
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-      ),
-      hintText: hint,
-      hintStyle: GoogleFonts.poppins(color: Colors.white60, fontSize: 14),
-      filled: true,
-      fillColor: Colors.black.withOpacity(0.3),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.1), width: 1),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.1), width: 1),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF64FFDA), width: 2),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isMobile = ResponsiveBreakpoints.of(context).isMobile;
-
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 20 : 50,
-        vertical: 80,
-      ),
-      color: Colors.transparent,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionHeading(title: 'Get In Touch', isMobile: isMobile),
-          const SizedBox(height: 40),
-          isMobile ? _buildMobileLayout() : _buildDesktopLayout(),
-          const SizedBox(height: 60),
-          ScrollReveal(
-            staggerIndex: 3,
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 30),
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(
-                    color: Colors.white.withOpacity(0.1),
-                    width: 1,
+  Widget _buildDispatchFormPanel(BuildContext context, bool isMobile) {
+    return ScrollReveal(
+      staggerIndex: 1,
+      style: RevealStyle.fadeUp,
+      child: ParchmentCard(
+        borderWidth: 4,
+        showRivets: true,
+        padding: EdgeInsets.all(isMobile ? 20 : 28),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.only(bottom: 12),
+                decoration: const BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: AppColors.ropeWood, width: 2),
                   ),
                 ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '© 2025 Harshal Naresh Gupta. All rights reserved.',
-                    style: GoogleFonts.poppins(
-                      color: Colors.white60,
-                      fontSize: isMobile ? 12 : 14,
-                    ),
-                  ),
-                  if (!isMobile)
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      'Built with Flutter ❤️',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white60,
+                      'Bottle-Mail Dispatch',
+                      style: AppTypography.heading(
+                        color: AppColors.onParchment,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Purr-purr-purr... Gacha! Leave your coordinates below.',
+                      style: AppTypography.sans(
+                        color: AppColors.parchmentMuted,
                         fontSize: 14,
                       ),
                     ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMobileLayout() {
-    return Column(
-      children: [
-        _buildContactInfo(),
-        const SizedBox(height: 40),
-        _buildContactForm(),
-      ],
-    );
-  }
-
-  Widget _buildDesktopLayout() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(flex: 1, child: _buildContactInfo()),
-        const SizedBox(width: 60),
-        Expanded(flex: 2, child: _buildContactForm()),
-      ],
-    );
-  }
-
-  Widget _buildContactInfo() {
-    return ScrollReveal(
-      staggerIndex: 0,
-      child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Let\'s work together!',
-                style: GoogleFonts.poppins(
-                  color: const Color(0xFF64FFDA),
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
+                  ],
                 ),
               ),
-              const SizedBox(height: 20),
-              Text(
-                'I\'m always interested in new opportunities and exciting projects. Whether you have a project in mind or just want to chat about technology, feel free to reach out!',
-                style: GoogleFonts.poppins(
-                  color: Colors.white70,
-                  fontSize: 16,
-                  height: 1.6,
+              const SizedBox(height: 18),
+              if (isMobile) ...[
+                _buildField(
+                  label: 'YOUR NAME',
+                  hint: 'Monkey D. Luffy',
+                  controller: _nameController,
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
                 ),
-              ),
-              const SizedBox(height: 30),
-              // Contact items
-              _buildContactItem(
-                icon: Icons.email,
-                title: 'Email',
-                subtitle: 'harshalgupta113@gmail.com',
-                onTap: () => _launchURL('mailto:harshalgupta113@gmail.com'),
-              ),
-              const SizedBox(height: 20),
-              _buildContactItem(
-                icon: Icons.phone,
-                title: 'Phone',
-                subtitle: '+91 8433797599',
-                onTap: () => _launchURL('tel:+918433797599'),
-              ),
-              const SizedBox(height: 20),
-              _buildContactItem(
-                icon: Icons.location_on,
-                title: 'Location',
-                subtitle: 'Mumbai, India',
-                onTap: () {},
-              ),
-              const SizedBox(height: 30),
-              // Social links
-              Row(
-                children: [
-                  _buildSocialIcon(
-                    faIcon: FontAwesomeIcons.linkedin,
-                    onTap: () => _launchURL(
-                      'https://www.linkedin.com/in/harshal-g-510624136/',
+                const SizedBox(height: 14),
+                _buildField(
+                  label: 'EMAIL FREQUENCY',
+                  hint: 'captain@grandline.dev',
+                  controller: _emailController,
+                  prefixIcon: Icons.mail_outline_rounded,
+                  keyboardType: TextInputType.emailAddress,
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Enter your email';
+                    }
+                    if (!v.contains('@')) return 'Enter a valid email';
+                    return null;
+                  },
+                ),
+              ] else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _buildField(
+                        label: 'YOUR NAME',
+                        hint: 'Monkey D. Luffy',
+                        controller: _nameController,
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'Enter your name'
+                            : null,
+                      ),
                     ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: _buildField(
+                        label: 'EMAIL FREQUENCY',
+                        hint: 'captain@grandline.dev',
+                        controller: _emailController,
+                        prefixIcon: Icons.mail_outline_rounded,
+                        keyboardType: TextInputType.emailAddress,
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Enter your email';
+                          }
+                          if (!v.contains('@')) return 'Enter a valid email';
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              const SizedBox(height: 14),
+              _buildField(
+                label: 'MESSAGE SCROLL',
+                hint: 'Tell me about your Flutter app, team, or quest...',
+                controller: _messageController,
+                maxLines: 4,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Enter your message'
+                    : null,
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                spacing: 16,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  StitchButton(
+                    label: _sending ? 'Transmitting...' : 'Transmit Signal',
+                    icon: Icons.send_outlined,
+                    primary: true,
+                    onPressed: () => _submitForm(context),
                   ),
-                  const SizedBox(width: 15),
-                  _buildSocialIcon(
-                    faIcon: FontAwesomeIcons.github,
-                    onTap: () =>
-                        _launchURL('https://github.com/harshalgupta113'),
-                  ),
-                  const SizedBox(width: 15),
-                  _buildSocialIcon(
-                    faIcon: FontAwesomeIcons.envelope,
-                    onTap: () =>
-                        _launchURL('mailto:harshalgupta113@gmail.com'),
-                  ),
+                  if (_sentSuccess)
+                    Text(
+                      'Signal received! Den Den Mushi dispatched.',
+                      style: AppTypography.mono(
+                        color: AppColors.strawHatCrimson,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                 ],
               ),
             ],
           ),
-    );
-  }
-
-  Widget _buildContactForm() {
-    return ScrollReveal(
-      staggerIndex: 1,
-      child: HoverCard(
-        padding: const EdgeInsets.all(30),
-        child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Send me a message',
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 30),
-                  // Name field
-                  TextFormField(
-                    controller: _nameController,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 14,
-                    ),
-                    decoration: _inputDecoration(
-                      'Your Name',
-                      'Enter your full name',
-                    ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Please enter your name';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  // Email field
-                  TextFormField(
-                    controller: _emailController,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 14,
-                    ),
-                    decoration: _inputDecoration(
-                      'Email Address',
-                      'Enter your email address',
-                    ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Please enter your email address';
-                      }
-                      final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-                      if (!emailRegex.hasMatch(value)) {
-                        return 'Please enter a valid email address';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  // Subject field
-                  TextFormField(
-                    controller: _subjectController,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 14,
-                    ),
-                    decoration: _inputDecoration(
-                      'Subject',
-                      'What is this about?',
-                    ),
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Please enter a subject';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  // Message field
-                  TextFormField(
-                    controller: _messageController,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 14,
-                    ),
-                    decoration: _inputDecoration(
-                      'Message',
-                      'Tell me about your project...',
-                    ),
-                    maxLines: 5,
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Please enter your message';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 30),
-                  SizedBox(
-                    width: double.infinity,
-                    child: Builder(
-                      builder: (context) => GlowButton(
-                        borderRadius: BorderRadius.circular(10),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        onPressed: _sending
-                            ? null
-                            : () => _submitForm(context),
-                        child: Center(
-                          child: _sending
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.4,
-                                    color: Colors.black,
-                                  ),
-                                )
-                              : Text(
-                                  'Send Message',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+        ),
       ),
     );
   }
 
-  Widget _buildContactItem({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
+  Widget _buildField({
+    required String label,
+    required String hint,
+    required TextEditingController controller,
+    IconData? prefixIcon,
+    int maxLines = 1,
+    TextInputType? keyboardType,
+    String? Function(String?)? validator,
   }) {
-    return _ContactRow(
-      icon: icon,
-      title: title,
-      subtitle: subtitle,
-      onTap: onTap,
-    );
-  }
-
-  Widget _buildSocialIcon({
-    IconData? icon,
-    FaIconData? faIcon,
-    required VoidCallback onTap,
-  }) {
-    return HoverIconButton(
-      onTap: onTap,
-      child: faIcon != null
-          ? FaIcon(faIcon, color: Colors.white70, size: 20)
-          : Icon(icon, color: Colors.white70, size: 20),
-    );
-  }
-
-  void _showThankYouDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: const Color(0xFF1A1A1A),
-          title: Text(
-            'Thank You!',
-            style: GoogleFonts.poppins(
-              color: const Color(0xFF64FFDA),
-              fontWeight: FontWeight.bold,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTypography.mono(
+            color: AppColors.onParchment,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.5,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: controller,
+          maxLines: maxLines,
+          keyboardType: keyboardType,
+          validator: validator,
+          style: AppTypography.sans(
+            color: AppColors.onParchment,
+            fontSize: 14,
+          ),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: AppTypography.sans(
+              color: AppColors.parchmentMuted.withValues(alpha: 0.75),
+              fontSize: 14,
             ),
-          ),
-          content: Text(
-            'Thanks for reaching out! I\'ll get back to you as soon as possible.',
-            style: GoogleFonts.poppins(color: Colors.white70),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(
-                'OK',
-                style: GoogleFonts.poppins(
-                  color: const Color(0xFF64FFDA),
-                  fontWeight: FontWeight.w600,
-                ),
+            prefixIcon: prefixIcon != null
+                ? Icon(prefixIcon, color: AppColors.ropeWood, size: 18)
+                : null,
+            filled: true,
+            fillColor: AppColors.parchmentLowest,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(4),
+              borderSide: const BorderSide(color: AppColors.ropeWood, width: 2),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(4),
+              borderSide: const BorderSide(
+                color: AppColors.strawHatCrimson,
+                width: 2,
               ),
             ),
-          ],
-        );
-      },
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(4),
+              borderSide: const BorderSide(
+                color: AppColors.strawHatCrimson,
+                width: 2,
+              ),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(4),
+              borderSide: const BorderSide(
+                color: AppColors.strawHatCrimson,
+                width: 2,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _ContactRow extends StatefulWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
+class _LinkChip extends StatefulWidget {
+  final FaIconData icon;
+  final String label;
   final VoidCallback onTap;
 
-  const _ContactRow({
+  const _LinkChip({
     required this.icon,
-    required this.title,
-    required this.subtitle,
+    required this.label,
     required this.onTap,
   });
 
   @override
-  State<_ContactRow> createState() => _ContactRowState();
+  State<_LinkChip> createState() => _LinkChipState();
 }
 
-class _ContactRowState extends State<_ContactRow> {
-  bool _hover = false;
+class _LinkChipState extends State<_LinkChip> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: Motion.fast,
-          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-          transform: Matrix4.identity()
-            ..translateByDouble(_hover ? 4 : 0, 0, 0, 1),
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: _hovered ? AppColors.pirateGold : AppColors.oceanNavy,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: AppColors.pirateGold),
+          ),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              AnimatedContainer(
-                duration: Motion.fast,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF64FFDA).withOpacity(_hover ? 0.2 : 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: _hover
-                      ? [
-                          BoxShadow(
-                            color: AppColors.accent.withOpacity(0.2),
-                            blurRadius: 12,
-                          ),
-                        ]
-                      : const [],
-                ),
-                child: Icon(
-                  widget.icon,
-                  color: const Color(0xFF64FFDA),
-                  size: 20,
+              FaIcon(
+                widget.icon,
+                size: 13,
+                color: _hovered ? AppColors.onPirateGold : AppColors.parchment,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                widget.label,
+                style: AppTypography.mono(
+                  color: _hovered
+                      ? AppColors.onPirateGold
+                      : AppColors.parchment,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(width: 15),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.title,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StitchFooter extends StatelessWidget {
+  final VoidCallback? onBackToTop;
+
+  const _StitchFooter({this.onBackToTop});
+
+  @override
+  Widget build(BuildContext context) {
+    final hPad = AppBreakpoints.horizontalPadding(context);
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 24),
+      decoration: const BoxDecoration(
+        color: AppColors.deepSea,
+        border: Border(top: BorderSide(color: AppColors.ropeWood, width: 2)),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1160),
+          child: Wrap(
+            spacing: 16,
+            runSpacing: 12,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '© 2026 Harshal Gupta · Charted across the Grand Line with Flutter.',
+                style: AppTypography.sans(
+                  color: AppColors.textSecondary,
+                  fontSize: 13.5,
+                ),
+              ),
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: onBackToTop,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        "BACK TO CROW'S NEST",
+                        style: AppTypography.mono(
+                          color: AppColors.treasureGold,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.arrow_upward_rounded,
+                        color: AppColors.treasureGold,
+                        size: 16,
+                      ),
+                    ],
                   ),
-                  Text(
-                    widget.subtitle,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),

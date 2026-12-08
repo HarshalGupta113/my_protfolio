@@ -1,19 +1,21 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:animated_text_kit/animated_text_kit.dart';
-import 'package:responsive_framework/responsive_framework.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/foundation.dart';
+import 'grand_line_components.dart';
+import 'nautical_artwork.dart';
 import 'visual_effects.dart';
 
 class HeaderSection extends StatelessWidget {
   final VoidCallback? onContactTap;
+  final VoidCallback? onBountiesTap;
   final ValueNotifier<Offset> pointer;
   final ValueNotifier<double> scrollOffset;
+
   const HeaderSection({
     super.key,
     this.onContactTap,
+    this.onBountiesTap,
     required this.pointer,
     required this.scrollOffset,
   });
@@ -32,329 +34,533 @@ class HeaderSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = ResponsiveBreakpoints.of(context).isMobile;
+    final bool isMobile = AppBreakpoints.isMobile(context);
+    final bool isCompact = AppBreakpoints.isCompact(context);
     final reduce = Motion.reduce(context);
-    final height = MediaQuery.of(context).size.height;
+    final hPad = AppBreakpoints.horizontalPadding(context);
 
     return Container(
-      height: height,
+      width: double.infinity,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0A0A0A), Color(0xFF1A1A1A), Color(0xFF0A0A0A)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.oceanNavy, AppColors.deepSeaLow],
         ),
       ),
-      child: ValueListenableBuilder<double>(
-        valueListenable: scrollOffset,
-        builder: (context, offset, _) {
-          final t = reduce || isMobile
-              ? 0.0
-              : (offset / height).clamp(0.0, 1.0);
-          return Stack(
-            children: [
-              Positioned.fill(
-                child: Transform.translate(
-                  offset: Offset(0, t * 70),
-                  child: HeroParticles(enabled: !reduce, pointer: pointer),
-                ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: HeroParticles(enabled: !reduce, pointer: pointer),
+          ),
+          if (!isMobile)
+            const Positioned(
+              right: -70,
+              top: 90,
+              child: IgnorePointer(
+                child: GrandLineCompassWatermark(size: 360),
               ),
-              Positioned(
-                right: isMobile ? -40 : 80,
-                top: isMobile ? 120 : 140,
-                child: IgnorePointer(
-                  child: AnimatedBuilder(
-                    animation: pointer,
-                    builder: (context, _) {
-                      final p = pointer.value;
-                      final size = MediaQuery.sizeOf(context);
-                      final nx =
-                          size.width == 0 ? 0 : (p.dx / size.width - 0.5);
-                      final ny =
-                          size.height == 0 ? 0 : (p.dy / size.height - 0.5);
-                      return Transform.translate(
-                        offset: Offset(nx * 18, ny * 14 - t * 90),
-                        child: Transform.scale(
-                          scale: 1 + t * 0.25,
+            ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: OceanHorizonScene(
+              enabled: !reduce,
+              height: isMobile ? 54 : 92,
+              showShip: !isMobile,
+            ),
+          ),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1160),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  hPad,
+                  isCompact ? 96 : 132,
+                  hPad,
+                  isCompact ? 72 : 108,
+                ),
+                child: isCompact
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          _WantedPosterCard(isMobile: isMobile, reduce: reduce),
+                          const SizedBox(height: 36),
+                          _CaptainIntro(
+                            isMobile: isMobile,
+                            reduce: reduce,
+                            onBountiesTap: onBountiesTap,
+                            onContactTap: onContactTap,
+                            onLaunchUrl: _launchURL,
+                          ),
+                        ],
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            flex: 5,
+                            child: Center(
+                              child: _WantedPosterCard(
+                                isMobile: isMobile,
+                                reduce: reduce,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 48),
+                          Expanded(
+                            flex: 7,
+                            child: _CaptainIntro(
+                              isMobile: isMobile,
+                              reduce: reduce,
+                              onBountiesTap: onBountiesTap,
+                              onContactTap: onContactTap,
+                              onLaunchUrl: _launchURL,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WantedPosterCard extends StatelessWidget {
+  final bool isMobile;
+  final bool reduce;
+
+  const _WantedPosterCard({required this.isMobile, required this.reduce});
+
+  @override
+  Widget build(BuildContext context) {
+    return HeroEntrance(
+      index: 0,
+      reduce: reduce,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: ParchmentCard(
+          borderWidth: 4,
+          showRivets: true,
+          padding: const EdgeInsets.all(20),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.parchmentInk, width: 2),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'WANTED',
+                  style: AppTypography.heading(
+                    color: AppColors.onParchment,
+                    fontSize: isMobile ? 32 : 40,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 4,
+                    height: 1.0,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(height: 2, color: AppColors.parchmentInk),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Text(
+                        'DEAD OR ALIVE',
+                        style: AppTypography.mono(
+                          color: AppColors.strawHatCrimson,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.8,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Container(height: 2, color: AppColors.parchmentInk),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.deepSea,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: AppColors.parchmentInk,
+                        width: 2,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          'assets/images/wanted_portrait.jpg',
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          errorBuilder: (_, __, ___) =>
+                              const CaptainWantedArtwork(),
+                        ),
+                        Positioned(
+                          right: 8,
+                          bottom: 8,
                           child: Container(
-                            width: isMobile ? 180 : 280,
-                            height: isMobile ? 180 : 280,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  AppColors.accent.withValues(
-                                    alpha: 0.16 * (1 - t),
-                                  ),
-                                  AppColors.accent.withValues(alpha: 0.0),
-                                ],
+                              color: AppColors.strawHatCrimson,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: AppColors.pirateGold),
+                            ),
+                            child: Text(
+                              'GRAND LINE',
+                              style: AppTypography.mono(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 1.0,
                               ),
                             ),
                           ),
                         ),
-                      );
-                    },
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              Opacity(
-                opacity: (1 - t * 0.92).clamp(0.0, 1.0),
-                child: Transform.translate(
-                  offset: Offset(0, -48 * t),
-                  child: Transform.scale(
-                    scale: 1 - 0.08 * t,
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 20 : 50,
-              vertical: 50,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                HeroEntrance(
-                  index: 0,
-                  reduce: reduce,
-                  child: Text(
-                    'Hello, I\'m',
-                    style: GoogleFonts.poppins(
-                      color: Colors.white70,
-                      fontSize: isMobile ? 18 : 24,
-                      fontWeight: FontWeight.w300,
-                    ),
+                const SizedBox(height: 14),
+                Text(
+                  'HARSHAL GUPTA',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.heading(
+                    color: AppColors.onParchment,
+                    fontSize: isMobile ? 24 : 28,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
                   ),
                 ),
                 const SizedBox(height: 10),
-                HeroEntrance(
-                  index: 1,
-                  reduce: reduce,
-                  child: Text(
-                    'Harshal Naresh Gupta',
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: isMobile ? 32 : 56,
-                      fontWeight: FontWeight.bold,
-                      height: 1.1,
-                    ),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
                   ),
-                ),
-                const SizedBox(height: 20),
-                HeroEntrance(
-                  index: 2,
-                  reduce: reduce,
+                  decoration: BoxDecoration(
+                    color: AppColors.parchmentHigh,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: AppColors.ropeWood),
+                  ),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'I\'m a ',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white70,
-                          fontSize: isMobile ? 18 : 28,
-                          fontWeight: FontWeight.w300,
-                        ),
-                      ),
-                      DefaultTextStyle(
-                        style: GoogleFonts.poppins(
-                          color: const Color(0xFF64FFDA),
-                          fontSize: isMobile ? 18 : 28,
+                        'BOUNTY',
+                        style: AppTypography.mono(
+                          color: AppColors.parchmentInk,
+                          fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
-                        child: AnimatedTextKit(
-                          animatedTexts: [
-                            TypewriterAnimatedText('Flutter Developer'),
-                            TypewriterAnimatedText('Software Engineer'),
-                            TypewriterAnimatedText('Mobile App Developer'),
-                            TypewriterAnimatedText('Full Stack Developer'),
-                          ],
-                          repeatForever: true,
-                          pause: const Duration(milliseconds: 1000),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '฿ 1,500,000,000-',
+                            style: AppTypography.heading(
+                              color: AppColors.strawHatCrimson,
+                              fontSize: isMobile ? 15 : 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 30),
-                HeroEntrance(
-                  index: 3,
-                  reduce: reduce,
-                  child: SizedBox(
-                    width: isMobile ? double.infinity : 600,
-                    child: Text(
-                      'Motivated and adaptable professional seeking to leverage skills in software development and technology to contribute to innovative projects. Committed to delivering high-quality solutions that enhance user experience and meet business objectives.',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white60,
-                        fontSize: isMobile ? 14 : 16,
-                        height: 1.6,
-                      ),
-                    ),
+                const SizedBox(height: 10),
+                Text(
+                  'MARINE HQ · SOFTWARE & FLUTTER DIVISION',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.mono(
+                    color: AppColors.parchmentMuted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 1.3,
                   ),
                 ),
-                const SizedBox(height: 40),
-                HeroEntrance(
-                  index: 4,
-                  reduce: reduce,
-                  child: Wrap(
-                    spacing: 20,
-                    runSpacing: 15,
-                    children: [
-                      _buildSocialButton(
-                        faIcon: FontAwesomeIcons.linkedin,
-                        label: 'LinkedIn',
-                        onTap: () => _launchURL(
-                          'https://www.linkedin.com/in/harshal-g-510624136/',
-                        ),
-                      ),
-                      _buildSocialButton(
-                        icon: Icons.email,
-                        label: 'Email',
-                        onTap: () =>
-                            _launchURL('mailto:harshalgupta113@gmail.com'),
-                      ),
-                      _buildSocialButton(
-                        icon: Icons.phone,
-                        label: 'Call',
-                        onTap: () => _launchURL('tel:+918433797599'),
-                      ),
-                    ],
-                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CaptainIntro extends StatelessWidget {
+  final bool isMobile;
+  final bool reduce;
+  final VoidCallback? onBountiesTap;
+  final VoidCallback? onContactTap;
+  final Future<void> Function(String) onLaunchUrl;
+
+  const _CaptainIntro({
+    required this.isMobile,
+    required this.reduce,
+    required this.onBountiesTap,
+    required this.onContactTap,
+    required this.onLaunchUrl,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        HeroEntrance(
+          index: 1,
+          reduce: reduce,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.deepSea,
+              borderRadius: BorderRadius.circular(9999),
+              border: Border.all(color: AppColors.pirateGold),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.sailing_rounded,
+                  color: AppColors.treasureGold,
+                  size: 16,
                 ),
-                const SizedBox(height: 40),
-                HeroEntrance(
-                  index: 5,
-                  reduce: reduce,
-                  child: GlowButton(
-                    onPressed: onContactTap,
-                    magnetic: true,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isMobile ? 30 : 40,
-                      vertical: isMobile ? 12 : 16,
-                    ),
-                    child: Text(
-                      'Get In Touch',
-                      style: GoogleFonts.poppins(
-                        fontSize: isMobile ? 14 : 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'SET SAIL FOR PRODUCTION',
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.mono(
+                      color: AppColors.treasureGold,
+                      fontSize: isMobile ? 11 : 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.8,
                     ),
                   ),
                 ),
               ],
             ),
-                  ),
-                ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        HeroEntrance(
+          index: 2,
+          reduce: reduce,
+          child: Text(
+            'Flutter & Full-Stack Navigator',
+            style: AppTypography.heading(
+              color: AppColors.parchment,
+              fontSize: isMobile ? 32 : 52,
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+              letterSpacing: -0.5,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        HeroEntrance(
+          index: 3,
+          reduce: reduce,
+          child: Text(
+            'I build fast, cross-platform Flutter apps and resilient backends built to weather any storm on the Grand Line. From pixel-accurate mobile UI to production releases on Google Play & the App Store.',
+            style: AppTypography.sans(
+              color: AppColors.textSecondary,
+              fontSize: 16,
+              height: 1.65,
+            ),
+          ),
+        ),
+        const SizedBox(height: 26),
+        HeroEntrance(
+          index: 4,
+          reduce: reduce,
+          child: Wrap(
+            spacing: 14,
+            runSpacing: 12,
+            children: [
+              StitchButton(
+                label: 'View Bounties',
+                icon: Icons.workspace_premium_outlined,
+                primary: true,
+                onPressed: onBountiesTap ?? () {},
               ),
+              StitchButton(
+                label: 'Send Den Den Mushi',
+                icon: Icons.call_outlined,
+                primary: false,
+                onPressed: onContactTap ?? () {},
               ),
-              if (isMobile)
-                Positioned(
-              top: 50,
-              right: 20,
-              child: Builder(
-                builder: (context) => IconButton(
-                  icon: const Icon(Icons.menu, color: Colors.white),
-                  onPressed: () => Scaffold.of(context).openDrawer(),
-                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 28),
+        HeroEntrance(
+          index: 5,
+          reduce: reduce,
+          child: Container(
+            padding: const EdgeInsets.only(top: 18),
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: AppColors.darkOutlineVariant),
               ),
             ),
-        ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildSocialButton({
-    IconData? icon,
-    FaIconData? faIcon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return _SocialChip(
-      icon: icon,
-      faIcon: faIcon,
-      label: label,
-      onTap: onTap,
+            child: Row(
+              children: [
+                const Expanded(
+                  child: _CoordStat(value: '2+ Yrs', label: 'VOYAGE TIME'),
+                ),
+                const Expanded(
+                  child: _CoordStat(value: '4+', label: 'APPS SHIPPED'),
+                ),
+                const Expanded(
+                  child: _CoordStat(value: '99.8%', label: 'CRASH-FREE'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 22),
+        HeroEntrance(
+          index: 6,
+          reduce: reduce,
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              _SocialPill(
+                icon: FontAwesomeIcons.github,
+                label: 'GitHub',
+                onTap: () => onLaunchUrl('https://github.com/harshalgupta113'),
+              ),
+              _SocialPill(
+                icon: FontAwesomeIcons.linkedinIn,
+                label: 'LinkedIn',
+                onTap: () => onLaunchUrl(
+                  'https://www.linkedin.com/in/harshal-g-510624136/',
+                ),
+              ),
+              _SocialPill(
+                icon: FontAwesomeIcons.envelope,
+                label: 'Email',
+                onTap: () => onLaunchUrl('mailto:harshalgupta113@gmail.com'),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _SocialChip extends StatefulWidget {
-  final IconData? icon;
-  final FaIconData? faIcon;
+class _CoordStat extends StatelessWidget {
+  final String value;
+  final String label;
+
+  const _CoordStat({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: AppTypography.heading(
+            color: AppColors.treasureGold,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: AppTypography.mono(
+            color: AppColors.textSecondary,
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.6,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SocialPill extends StatefulWidget {
+  final FaIconData icon;
   final String label;
   final VoidCallback onTap;
 
-  const _SocialChip({
-    this.icon,
-    this.faIcon,
+  const _SocialPill({
+    required this.icon,
     required this.label,
     required this.onTap,
   });
 
   @override
-  State<_SocialChip> createState() => _SocialChipState();
+  State<_SocialPill> createState() => _SocialPillState();
 }
 
-class _SocialChipState extends State<_SocialChip> {
-  bool _hover = false;
+class _SocialPillState extends State<_SocialPill> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
-    final reduce = Motion.reduce(context);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: reduce ? Duration.zero : Motion.fast,
-          curve: Motion.curve,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          transform: Matrix4.identity()
-            ..translateByDouble(0, _hover ? -3 : 0, 0, 1),
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
-            color: _hover
-                ? AppColors.accent.withValues(alpha: 0.1)
-                : Colors.transparent,
-            border: Border.all(
-              color: _hover
-                  ? AppColors.accent.withValues(alpha: 0.55)
-                  : Colors.white.withValues(alpha: 0.2),
-            ),
-            borderRadius: BorderRadius.circular(25),
-            boxShadow: _hover
-                ? [
-                    BoxShadow(
-                      color: AppColors.accent.withValues(alpha: 0.16),
-                      blurRadius: 16,
-                    ),
-                  ]
-                : const [],
+            color: _hovered ? AppColors.pirateGold : AppColors.deepSea,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: AppColors.pirateGold),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AnimatedRotation(
-                turns: _hover ? 0.06 : 0,
-                duration: Motion.fast,
-                child: widget.faIcon != null
-                    ? FaIcon(
-                        widget.faIcon!,
-                        color: _hover ? AppColors.accent : Colors.white70,
-                        size: 16,
-                      )
-                    : Icon(
-                        widget.icon,
-                        color: _hover ? AppColors.accent : Colors.white70,
-                        size: 16,
-                      ),
+              FaIcon(
+                widget.icon,
+                size: 13,
+                color: _hovered ? AppColors.onPirateGold : AppColors.parchment,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 7),
               Text(
                 widget.label,
-                style: GoogleFonts.poppins(
-                  color: _hover ? Colors.white : Colors.white70,
-                  fontSize: 14,
+                style: AppTypography.mono(
+                  color: _hovered
+                      ? AppColors.onPirateGold
+                      : AppColors.parchment,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

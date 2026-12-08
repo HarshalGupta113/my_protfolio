@@ -1,233 +1,242 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:responsive_framework/responsive_framework.dart';
+import 'grand_line_components.dart';
 import 'visual_effects.dart';
 
 class ExperienceSection extends StatelessWidget {
   const ExperienceSection({super.key});
 
+  static const _milestones = [
+    (
+      role: 'Software Engineer',
+      company: 'Enpointe Global · Full-time',
+      duration: 'Sep 2025 — Present',
+      isCurrent: true,
+      icon: Icons.navigation_outlined,
+      bullets: [
+        'Developed cross-platform mobile apps using Flutter and Dart, integrating REST APIs and third-party services',
+        'Collaborated with designers and backend teams to implement UI/UX designs and ship production releases',
+        'Optimized app performance, conducted unit testing, and participated in Agile delivery cycles',
+      ],
+    ),
+    (
+      role: 'Flutter Developer Intern',
+      company: 'Enpointe Global · Andheri West (On-site)',
+      duration: 'Feb 2025 — Aug 2025',
+      isCurrent: false,
+      icon: Icons.explore_outlined,
+      bullets: [
+        'Built cross-platform mobile features with Flutter & Dart during a 7-month on-site internship',
+        'Integrated REST APIs, collaborated on UI/UX implementation, and maintained app stability via unit testing',
+      ],
+    ),
+    (
+      role: 'Software Engineer Intern',
+      company: 'Inovec',
+      duration: 'Dec 2022 — Feb 2023',
+      isCurrent: false,
+      icon: Icons.anchor_rounded,
+      bullets: [
+        'Designed and built advanced applications and collaborated on defining and deploying new features',
+        'Integrated external APIs for enhanced functionality',
+        'Conducted unit testing for robustness and worked on bug fixes and performance improvements',
+      ],
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = ResponsiveBreakpoints.of(context).isMobile;
+    final bool isMobile = AppBreakpoints.isMobile(context);
 
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 20 : 50,
-        vertical: 80,
-      ),
-      color: Colors.transparent,
+    return SectionContainer(
+      backgroundColor: AppColors.oceanNavy,
+      topDivider: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeading(title: 'Work Experience', isMobile: isMobile),
-          const SizedBox(height: 40),
-          Column(
-            children: [
-              _buildExperienceCard(
-                position: 0,
-                company: 'Expointe IO',
-                role: 'Flutter Developer Intern',
-                duration: 'February 2025 to Currently',
-                description: [
-                  'Developed cross-platform mobile apps using Flutter and Dart',
-                  'Integrated REST APIs and third-party services',
-                  'Collaborated with designers and backend teams to implement UI/UX designs',
-                  'Optimized app performance and participated in Agile processes',
-                  'Conducted unit testing to ensure stability and quality',
-                ],
-                isCurrentJob: true,
-                isLast: false,
-              ),
-              _buildExperienceCard(
-                position: 1,
-                company: 'INOVEC Solution',
-                role: 'Software Developer Intern (Android)',
-                duration: 'December 2022 to February 2023 (3 months)',
-                description: [
-                  'Designed and built advanced applications',
-                  'Collaborated on defining and deploying new features',
-                  'Integrated external APIs for enhanced functionality',
-                  'Conducted unit testing for robustness',
-                  'Worked on bug fixes and performance improvements',
-                  'Helped maintain code quality, organization, and automation',
-                ],
-                isCurrentJob: false,
-                isLast: true,
-              ),
-            ],
+          StitchSectionHeader(
+            icon: Icons.route_outlined,
+            chapterLabel: 'Chapter II · Log Pose Timeline',
+            title: 'Grand Line Voyage Log',
+            isMobile: isMobile,
           ),
+          const SizedBox(height: 32),
+          for (var i = 0; i < _milestones.length; i++)
+            _VoyageMilestoneTile(
+              index: i,
+              isLast: i == _milestones.length - 1,
+              isMobile: isMobile,
+              milestone: _milestones[i],
+            ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildExperienceCard({
-    required int position,
-    required String company,
-    required String role,
-    required String duration,
-    required List<String> description,
-    required bool isCurrentJob,
-    required bool isLast,
-  }) {
+class _VoyageMilestoneTile extends StatelessWidget {
+  final int index;
+  final bool isLast;
+  final bool isMobile;
+  final ({
+    String role,
+    String company,
+    String duration,
+    bool isCurrent,
+    IconData icon,
+    List<String> bullets,
+  }) milestone;
+
+  const _VoyageMilestoneTile({
+    required this.index,
+    required this.isLast,
+    required this.isMobile,
+    required this.milestone,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return ScrollReveal(
-      staggerIndex: position,
-      style: position.isEven ? RevealStyle.fadeLeft : RevealStyle.fadeRight,
+      staggerIndex: index,
+      style: RevealStyle.fadeUp,
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: 28,
+              width: isMobile ? 32 : 44,
               child: Column(
                 children: [
                   Container(
-                    width: 14,
-                    height: 14,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
-                      color: isCurrentJob ? AppColors.accent : Colors.transparent,
+                      color: AppColors.oceanNavy,
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.accent, width: 2),
-                      boxShadow: isCurrentJob
-                          ? [
-                              BoxShadow(
-                                color: AppColors.accent.withValues(alpha: 0.45),
-                                blurRadius: 10,
-                              ),
-                            ]
-                          : const [],
-                    ),
-                  ),
-                  Expanded(
-                    child: Container(
-                      width: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            AppColors.accent.withValues(alpha: 0.8),
-                            AppColors.accent.withValues(
-                              alpha: isLast ? 0.05 : 0.35,
-                            ),
-                          ],
-                        ),
+                      border: Border.all(
+                        color: milestone.isCurrent
+                            ? AppColors.treasureGold
+                            : AppColors.pirateGold,
+                        width: 2,
                       ),
                     ),
+                    child: Icon(
+                      milestone.icon,
+                      size: 16,
+                      color: milestone.isCurrent
+                          ? AppColors.treasureGold
+                          : AppColors.pirateGold,
+                    ),
                   ),
+                  if (!isLast)
+                    Expanded(
+                      child: Container(
+                        width: 2,
+                        color: AppColors.pirateGold.withValues(alpha: 0.7),
+                      ),
+                    ),
                 ],
               ),
             ),
-            const SizedBox(width: 16),
+            SizedBox(width: isMobile ? 12 : 20),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(bottom: isLast ? 0 : 30),
-                child: HoverCard(
-                  padding: const EdgeInsets.all(30),
+                padding: EdgeInsets.only(bottom: isLast ? 0 : 28),
+                child: ParchmentCard(
+                  borderWidth: 2,
+                  padding: EdgeInsets.all(isMobile ? 18 : 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
+                      Container(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(color: AppColors.ropeWood),
+                          ),
+                        ),
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  company,
-                                  style: GoogleFonts.poppins(
-                                    color: const Color(0xFF64FFDA),
+                                  milestone.role,
+                                  style: AppTypography.heading(
+                                    color: AppColors.onParchment,
                                     fontSize: 20,
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                const SizedBox(height: 5),
+                                const SizedBox(height: 2),
                                 Text(
-                                  role,
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.white,
-                                    fontSize: 18,
+                                  milestone.company,
+                                  style: AppTypography.sans(
+                                    color: AppColors.strawHatCrimson,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                          if (isCurrentJob)
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
-                                vertical: 6,
+                                vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF64FFDA).withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: const Color(0xFF64FFDA),
-                                  width: 1,
-                                ),
+                                color: AppColors.oceanNavy,
+                                borderRadius: BorderRadius.circular(9999),
                               ),
                               child: Text(
-                                'Current',
-                                style: GoogleFonts.poppins(
-                                  color: const Color(0xFF64FFDA),
+                                milestone.duration,
+                                style: AppTypography.mono(
+                                  color: milestone.isCurrent
+                                      ? AppColors.treasureGold
+                                      : AppColors.parchment,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        duration,
-                        style: GoogleFonts.poppins(
-                          color: Colors.white60,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      Text(
-                        'Responsibilities Handled:',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-                      ...description.map(
-                        (item) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
+                      const SizedBox(height: 14),
+                      for (final bullet in milestone.bullets)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                margin: const EdgeInsets.only(top: 6, right: 10),
-                                width: 6,
-                                height: 6,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF64FFDA),
-                                  shape: BoxShape.circle,
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Container(
+                                  width: 5,
+                                  height: 5,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.strawHatCrimson,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  item,
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.white70,
-                                    fontSize: 15,
-                                    height: 1.5,
+                                  bullet,
+                                  style: AppTypography.sans(
+                                    color: AppColors.parchmentInk,
+                                    fontSize: 14,
+                                    height: 1.55,
                                   ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),

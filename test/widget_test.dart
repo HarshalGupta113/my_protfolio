@@ -7,24 +7,27 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:my_protfolio/main.dart';
 
 void main() {
-  // testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-  //   // Build our app and trigger a frame.
-  //   await tester.pumpWidget(const MyApp());
+  for (final entry in {
+    'desktop': const Size(1440, 900),
+    'tablet': const Size(768, 1024),
+    'mobile': const Size(375, 812),
+  }.entries) {
+    testWidgets('PortfolioApp renders cleanly on ${entry.key}', (tester) async {
+      tester.view.physicalSize = entry.value;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-  //   // Verify that our counter starts at 0.
-  //   expect(find.text('0'), findsOneWidget);
-  //   expect(find.text('1'), findsNothing);
+      await tester.pumpWidget(const PortfolioApp());
+      await tester.pump(const Duration(milliseconds: 100));
 
-  //   // Tap the '+' icon and trigger a frame.
-  //   await tester.tap(find.byIcon(Icons.add));
-  //   await tester.pump();
-
-  //   // Verify that our counter has incremented.
-  //   expect(find.text('0'), findsNothing);
-  //   expect(find.text('1'), findsOneWidget);
-  // });
+      expect(find.text('HARSHAL GUPTA'), findsWidgets);
+      expect(find.text('WANTED'), findsWidgets);
+      expect(find.text('Bounty Board'), findsOneWidget);
+      expect(find.text('Send a Den Den Mushi'), findsOneWidget);
+    });
+  }
 }

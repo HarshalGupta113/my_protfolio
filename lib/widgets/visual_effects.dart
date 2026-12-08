@@ -1,22 +1,179 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
-  static const bg = Color(0xFF0A0A0A);
-  static const bgAlt = Color(0xFF111111);
-  static const card = Color(0xFF1A1A1A);
-  static const accent = Color(0xFF64FFDA);
+  // Grand Line Navigator Design System Tokens
+  static const oceanNavy = Color(0xFF0A192F);
+  static const deepSea = Color(0xFF0F2A4A);
+  static const deepSeaLow = Color(0xFF0D1C32);
+  static const deepSeaLowest = Color(0xFF071120);
+  static const deepSeaBright = Color(0xFF233148);
+  static const parchment = Color(0xFFF4E6C8);
+  static const parchmentEdge = Color(0xFFE6D9BB);
+  static const parchmentHigh = Color(0xFFEFE1C3);
+  static const parchmentLowest = Color(0xFFFFFFFF);
+  static const onParchment = Color(0xFF211B08);
+  static const parchmentInk = Color(0xFF37301B);
+  static const parchmentMuted = Color(0xFF4F4630);
+  static const parchmentOutlineVariant = Color(0xFFD2C5A9);
+  static const strawHatCrimson = Color(0xFFC8102E);
+  static const pirateGold = Color(0xFFD4AF37);
+  static const treasureGold = Color(0xFFF5C518);
+  static const onPirateGold = Color(0xFF241A00);
+  static const ropeWood = Color(0xFF8C6239);
+  static const hakiPurple = Color(0xFF533480);
+  static const darkOutlineVariant = Color(0xFF39475F);
+
+  // Semantic aliases for shared widgets
+  static const bg = oceanNavy;
+  static const bgAlt = deepSea;
+  static const bgElevated = deepSea;
+  static const bgSurface = deepSeaLow;
+  static const card = deepSea;
+  static const borderSubtle = Color(0x40D4AF37);
+  static const borderHover = Color(0xAAD4AF37);
+  static const accent = pirateGold;
+  static const accentSecondary = strawHatCrimson;
+  static const pirateRed = strawHatCrimson;
+  static const textPrimary = parchment;
+  static const textSecondary = Color(0xFFB9C7E4);
+  static const textMuted = Color(0xFF8391AD);
+}
+
+class AppTypography {
+  static TextStyle heading({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+  }) =>
+      GoogleFonts.bioRhyme(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing,
+      );
+
+  static TextStyle sans({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    FontStyle? fontStyle,
+  }) =>
+      GoogleFonts.duruSans(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing,
+        fontStyle: fontStyle,
+      );
+
+  static TextStyle decorative({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+  }) =>
+      GoogleFonts.bioRhyme(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing,
+      );
+
+  static TextStyle mono({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+  }) =>
+      GoogleFonts.splineSansMono(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing,
+      );
+}
+
+class AppBreakpoints {
+  static bool isMobile(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 640;
+
+  static bool isTablet(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    return w >= 640 && w < 1024;
+  }
+
+  static bool isCompact(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 1024;
+
+  static double horizontalPadding(BuildContext context) {
+    if (isMobile(context)) return 20;
+    if (isTablet(context)) return 32;
+    return 48;
+  }
+}
+
+class SectionContainer extends StatelessWidget {
+  final Widget child;
+  final Color? backgroundColor;
+  final bool topDivider;
+  final EdgeInsetsGeometry? padding;
+
+  const SectionContainer({
+    super.key,
+    required this.child,
+    this.backgroundColor,
+    this.topDivider = true,
+    this.padding,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = AppBreakpoints.isCompact(context);
+    final hPad = AppBreakpoints.horizontalPadding(context);
+    final vPad = compact ? 64.0 : 96.0;
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: backgroundColor ?? Colors.transparent,
+        border: topDivider
+            ? const Border(
+                top: BorderSide(color: AppColors.borderSubtle, width: 1),
+              )
+            : null,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1160),
+          child: Padding(
+            padding: padding ?? EdgeInsets.symmetric(horizontal: hPad, vertical: vPad),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class Motion {
   static const fast = Duration(milliseconds: 180);
-  static const normal = Duration(milliseconds: 280);
-  static const reveal = Duration(milliseconds: 700);
-  static const hero = Duration(milliseconds: 900);
+  static const normal = Duration(milliseconds: 240);
+  static const reveal = Duration(milliseconds: 520);
+  static const hero = Duration(milliseconds: 700);
   static const curve = Curves.easeOutCubic;
 
   static bool reduce(BuildContext context) =>
@@ -24,7 +181,7 @@ class Motion {
 
   static bool isFinePointer(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    return kIsWeb && width > 800;
+    return kIsWeb && width >= 1024;
   }
 }
 
@@ -119,38 +276,29 @@ class _ScrollRevealState extends State<ScrollReveal>
       animation: _t,
       builder: (context, child) {
         final t = _t.value;
-        final mobile = MediaQuery.sizeOf(context).width <= 800;
         final childWidget = child!;
         return switch (widget.style) {
           RevealStyle.fadeLeft => Transform.translate(
-              offset: Offset(-36 * (1 - t), 0),
+              offset: Offset(-24 * (1 - t), 0),
               child: Opacity(opacity: t, child: childWidget),
             ),
           RevealStyle.fadeRight => Transform.translate(
-              offset: Offset(36 * (1 - t), 0),
+              offset: Offset(24 * (1 - t), 0),
               child: Opacity(opacity: t, child: childWidget),
             ),
           RevealStyle.scale => Opacity(
               opacity: t,
               child: Transform.scale(
-                scale: 0.92 + 0.08 * t,
+                scale: 0.95 + 0.05 * t,
                 alignment: Alignment.centerLeft,
                 child: childWidget,
               ),
             ),
           RevealStyle.blurUp => Transform.translate(
-              offset: Offset(0, 40 * (1 - t)),
+              offset: Offset(0, 22 * (1 - t)),
               child: Opacity(
                 opacity: t,
-                child: mobile || t >= 0.99
-                    ? childWidget
-                    : ImageFiltered(
-                        imageFilter: ImageFilter.blur(
-                          sigmaX: 8 * (1 - t),
-                          sigmaY: 8 * (1 - t),
-                        ),
-                        child: childWidget,
-                      ),
+                child: childWidget,
               ),
             ),
           RevealStyle.clipUp => ClipRect(
@@ -189,7 +337,7 @@ class HoverCard extends StatefulWidget {
   const HoverCard({
     super.key,
     required this.child,
-    this.borderRadius = const BorderRadius.all(Radius.circular(15)),
+    this.borderRadius = const BorderRadius.all(Radius.circular(16)),
     this.padding,
     this.color,
   });
@@ -216,24 +364,24 @@ class _HoverCardState extends State<HoverCard> {
           duration: reduce ? Duration.zero : Motion.normal,
           curve: Motion.curve,
           transform: Matrix4.identity()
-            ..translateByDouble(0, _hover ? -6 : 0, 0, 1),
+            ..translateByDouble(0, _hover ? -4 : 0, 0, 1),
           transformAlignment: Alignment.center,
           padding: widget.padding,
           decoration: BoxDecoration(
-            color: widget.color ?? AppColors.card,
+            color: widget.color ?? AppColors.bgElevated,
             borderRadius: widget.borderRadius,
             border: Border.all(
               color: _hover
-                  ? AppColors.accent.withValues(alpha: 0.45)
-                  : Colors.white.withValues(alpha: 0.1),
-              width: _hover ? 1.4 : 1,
+                  ? AppColors.borderHover
+                  : AppColors.borderSubtle,
+              width: 1,
             ),
             boxShadow: _hover
                 ? [
                     BoxShadow(
-                      color: AppColors.accent.withValues(alpha: 0.12),
-                      blurRadius: 28,
-                      offset: const Offset(0, 12),
+                      color: AppColors.accent.withValues(alpha: 0.08),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
                     ),
                   ]
                 : const [],
@@ -323,31 +471,34 @@ class _GlowButtonState extends State<GlowButton> {
           decoration: BoxDecoration(
             color: widget.filled
                 ? AppColors.accent
-                : AppColors.accent.withValues(alpha: _hover ? 0.16 : 0.1),
+                : (_hover ? AppColors.accent.withValues(alpha: 0.12) : AppColors.bgSurface),
             borderRadius: widget.borderRadius,
             border: widget.filled
                 ? null
-                : Border.all(color: AppColors.accent, width: 2),
+                : Border.all(
+                    color: _hover ? AppColors.accent : AppColors.borderSubtle,
+                    width: 1.2,
+                  ),
             boxShadow: _hover
                 ? [
                     BoxShadow(
                       color: AppColors.accent.withValues(
-                        alpha: widget.filled ? 0.35 : 0.22,
+                        alpha: widget.filled ? 0.28 : 0.16,
                       ),
-                      blurRadius: 22,
+                      blurRadius: 20,
                       spreadRadius: 0,
                     ),
                   ]
                 : const [],
           ),
           child: DefaultTextStyle.merge(
-            style: GoogleFonts.poppins(
-              color: widget.filled ? Colors.black : AppColors.accent,
+            style: AppTypography.sans(
+              color: widget.filled ? AppColors.bg : AppColors.textPrimary,
               fontWeight: FontWeight.w600,
             ),
             child: IconTheme(
               data: IconThemeData(
-                color: widget.filled ? Colors.black : AppColors.accent,
+                color: widget.filled ? AppColors.bg : AppColors.accent,
               ),
               child: widget.child,
             ),
@@ -360,53 +511,76 @@ class _GlowButtonState extends State<GlowButton> {
 
 class SectionHeading extends StatelessWidget {
   final String title;
+  final String? eyebrow;
   final bool isMobile;
 
   const SectionHeading({
     super.key,
     required this.title,
+    this.eyebrow,
     required this.isMobile,
   });
 
   @override
   Widget build(BuildContext context) {
-    final words = title.split(' ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          children: [
-            for (var i = 0; i < words.length; i++)
-              ScrollReveal(
-                staggerIndex: i,
-                style: RevealStyle.blurUp,
-                dy: 40,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: Text(
-                    words[i],
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: isMobile ? 28 : 42,
-                      fontWeight: FontWeight.bold,
-                      height: 1.15,
-                      letterSpacing: -0.6,
-                    ),
-                  ),
-                ),
+        if (eyebrow != null) ...[
+          ScrollReveal(
+            style: RevealStyle.fadeUp,
+            dy: 12,
+            child: Text(
+              eyebrow!,
+              style: AppTypography.decorative(
+                color: AppColors.accent,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 2.2,
               ),
-          ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        ScrollReveal(
+          style: RevealStyle.fadeUp,
+          dy: 18,
+          child: Text(
+            title,
+            style: AppTypography.heading(
+              color: AppColors.textPrimary,
+              fontSize: isMobile ? 28 : 40,
+              fontWeight: FontWeight.w700,
+              height: 1.15,
+              letterSpacing: -0.6,
+            ),
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
         ScrollReveal(
           style: RevealStyle.clipUp,
-          child: Container(
-            width: 60,
-            height: 4,
-            decoration: const BoxDecoration(
-              color: AppColors.accent,
-              borderRadius: BorderRadius.all(Radius.circular(2)),
-            ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 3,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.accent, AppColors.pirateRed],
+                  ),
+                  borderRadius: BorderRadius.all(Radius.circular(2)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 6,
+                height: 6,
+                decoration: const BoxDecoration(
+                  color: AppColors.accent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -462,52 +636,54 @@ class _AmbientBackgroundState extends State<AmbientBackground>
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: Listenable.merge([
-          _controller,
-          widget.pointer,
-          widget.scrollOffset,
-        ]),
-        builder: (context, _) {
-          final t = widget.enabled ? _controller.value : 0.0;
-          final pointer = widget.pointer.value;
-          final size = MediaQuery.sizeOf(context);
-          final nx = size.width == 0 ? 0.0 : (pointer.dx / size.width * 2 - 1);
-          final ny = size.height == 0 ? 0.0 : (pointer.dy / size.height * 2 - 1);
-          final scroll = widget.scrollOffset.value;
-          return Stack(
-            children: [
-              Positioned.fill(
-                child: CustomPaint(painter: _GridPainter(scroll: scroll)),
-              ),
-              _blob(
-                alignment: Alignment(
-                  -0.85 + math.sin(t * math.pi * 2) * 0.08 + nx * 0.04,
-                  -0.7 + math.cos(t * math.pi * 2) * 0.06 + ny * 0.04,
+    return RepaintBoundary(
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([
+            _controller,
+            widget.pointer,
+            widget.scrollOffset,
+          ]),
+          builder: (context, _) {
+            final t = widget.enabled ? _controller.value : 0.0;
+            final pointer = widget.pointer.value;
+            final size = MediaQuery.sizeOf(context);
+            final nx = size.width == 0 ? 0.0 : (pointer.dx / size.width * 2 - 1);
+            final ny = size.height == 0 ? 0.0 : (pointer.dy / size.height * 2 - 1);
+            final scroll = widget.scrollOffset.value;
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(painter: _GridPainter(scroll: scroll)),
                 ),
-                color: AppColors.accent.withValues(alpha: 0.07),
-                size: 420,
-              ),
-              _blob(
-                alignment: Alignment(
-                  0.9 + math.cos(t * math.pi * 2) * 0.06 - nx * 0.03,
-                  0.35 + math.sin(t * math.pi * 2) * 0.08 - ny * 0.03,
+                _blob(
+                  alignment: Alignment(
+                    -0.85 + math.sin(t * math.pi * 2) * 0.08 + nx * 0.04,
+                    -0.7 + math.cos(t * math.pi * 2) * 0.06 + ny * 0.04,
+                  ),
+                  color: AppColors.accent.withValues(alpha: 0.055),
+                  size: 460,
                 ),
-                color: const Color(0xFF3B82F6).withValues(alpha: 0.06),
-                size: 380,
-              ),
-              _blob(
-                alignment: Alignment(
-                  0.1 + math.sin(t * math.pi * 2 + 1) * 0.1,
-                  1.05,
+                _blob(
+                  alignment: Alignment(
+                    0.9 + math.cos(t * math.pi * 2) * 0.06 - nx * 0.03,
+                    0.35 + math.sin(t * math.pi * 2) * 0.08 - ny * 0.03,
+                  ),
+                  color: AppColors.accentSecondary.withValues(alpha: 0.05),
+                  size: 420,
                 ),
-                color: AppColors.accent.withValues(alpha: 0.04),
-                size: 500,
-              ),
-            ],
-          );
-        },
+                _blob(
+                  alignment: Alignment(
+                    0.1 + math.sin(t * math.pi * 2 + 1) * 0.1,
+                    1.05,
+                  ),
+                  color: AppColors.accent.withValues(alpha: 0.035),
+                  size: 520,
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -538,16 +714,25 @@ class _GridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.028)
+      ..color = AppColors.accent.withValues(alpha: 0.035)
       ..strokeWidth = 1;
-    const gap = 56.0;
-    final shift = (scroll * 0.08) % gap;
+    const gap = 72.0;
+    final shift = (scroll * 0.06) % gap;
     for (double x = 0; x < size.width; x += gap) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
     }
     for (double y = -shift; y < size.height; y += gap) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
+
+    // Subtle Grand Line chart arcs
+    final arcPaint = Paint()
+      ..color = AppColors.accent.withValues(alpha: 0.04)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final center = Offset(size.width * 0.85, size.height * 0.28 - (scroll * 0.04));
+    canvas.drawCircle(center, 180, arcPaint);
+    canvas.drawCircle(center, 280, arcPaint);
   }
 
   @override
@@ -568,16 +753,18 @@ class CursorLight extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!enabled) return const SizedBox.shrink();
-    return IgnorePointer(
-      child: ValueListenableBuilder<Offset>(
-        valueListenable: pointer,
-        builder: (context, offset, _) {
-          if (offset == Offset.zero) return const SizedBox.shrink();
-          return CustomPaint(
-            painter: _CursorLightPainter(offset),
-            size: Size.infinite,
-          );
-        },
+    return RepaintBoundary(
+      child: IgnorePointer(
+        child: ValueListenableBuilder<Offset>(
+          valueListenable: pointer,
+          builder: (context, offset, _) {
+            if (offset == Offset.zero) return const SizedBox.shrink();
+            return CustomPaint(
+              painter: _CursorLightPainter(offset),
+              size: Size.infinite,
+            );
+          },
+        ),
       ),
     );
   }
@@ -879,22 +1066,22 @@ class _SkillHoverTileState extends State<SkillHoverTile> {
       child: AnimatedContainer(
         duration: reduce ? Duration.zero : Motion.normal,
         curve: Motion.curve,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         transform: Matrix4.identity()
-          ..translateByDouble(0, _hover ? -3 : 0, 0, 1),
+          ..translateByDouble(0, _hover ? -2 : 0, 0, 1),
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(10),
+          color: AppColors.bgSurface,
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: _hover
-                ? AppColors.accent.withValues(alpha: 0.4)
-                : Colors.white.withValues(alpha: 0.1),
+                ? AppColors.borderHover
+                : AppColors.borderSubtle,
             width: 1,
           ),
           boxShadow: _hover
               ? [
                   BoxShadow(
-                    color: AppColors.accent.withValues(alpha: 0.1),
+                    color: AppColors.accent.withValues(alpha: 0.08),
                     blurRadius: 16,
                   ),
                 ]

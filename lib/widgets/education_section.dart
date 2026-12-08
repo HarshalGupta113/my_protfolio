@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:responsive_framework/responsive_framework.dart';
+import 'grand_line_components.dart';
 import 'visual_effects.dart';
 
 class EducationSection extends StatelessWidget {
@@ -8,232 +7,187 @@ class EducationSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = ResponsiveBreakpoints.of(context).isMobile;
+    final bool isMobile = AppBreakpoints.isMobile(context);
+    final bool isCompact = AppBreakpoints.isCompact(context);
 
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 20 : 50,
-        vertical: 80,
-      ),
-      color: const Color(0xCC111111),
+    final mcaCard = _TrainingScrollCard(
+      position: 0,
+      badgeLabel: 'Academic Scroll',
+      badgeBg: AppColors.strawHatCrimson,
+      badgeFg: Colors.white,
+      year: '2025',
+      degree: 'Master of Computer Application (MCA)',
+      institute:
+          'Guru Nanak Institute of Management Studies, Mumbai — Completed advanced coursework in mobile computing, software engineering, and distributed systems.',
+      gradeLabel: 'Sem I: 8.57 · Sem II: 8.36 · Sem III: 8.2',
+      trailingIcon: Icons.school_outlined,
+    );
+
+    final bscCard = _TrainingScrollCard(
+      position: 1,
+      badgeLabel: 'Grand Line Trials',
+      badgeBg: AppColors.oceanNavy,
+      badgeFg: AppColors.treasureGold,
+      year: '2022',
+      degree: 'Bachelors in Computer Science',
+      institute:
+          'N.G Acharya D.K Marathe College — Built strong foundations in Data Structures, Algorithms, Databases, and Object-Oriented Programming.',
+      gradeLabel: '7.98 CGPI · First Class',
+      trailingIcon: Icons.verified_outlined,
+    );
+
+    return SectionContainer(
+      backgroundColor: AppColors.oceanNavy,
+      topDivider: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeading(
-            title: 'Educational Qualifications',
+          StitchSectionHeader(
+            icon: Icons.menu_book_outlined,
+            chapterLabel: 'Chapter III · Two-Year Timeskip',
+            title: 'Training Arc',
             isMobile: isMobile,
           ),
-          const SizedBox(height: 40),
-          Column(
-            children: [
-              _buildEducationCard(
-                position: 0,
-                degree: 'Master of Computer Application (MCA)',
-                institute:
-                    'Guru Nanak Institute of Management Studies, Mumbai',
-                duration: '2025',
-                percentage: 'Sem I - 8.57, Sem II - 8.36, Sem III - 8.2',
-                isCurrentStudy: false,
+          const SizedBox(height: 32),
+          if (isCompact)
+            Column(
+              children: [
+                mcaCard,
+                const SizedBox(height: 20),
+                bscCard,
+              ],
+            )
+          else
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: mcaCard),
+                  const SizedBox(width: 24),
+                  Expanded(child: bscCard),
+                ],
               ),
-              const SizedBox(height: 30),
-              _buildEducationCard(
-                position: 1,
-                degree: 'Bachelors in Computer Science',
-                institute: 'N.G Acharya D.K Marathe College',
-                duration: '2022',
-                percentage: '7.98 CGPI',
-                isCurrentStudy: false,
-              ),
-            ],
-          ),
+            ),
         ],
       ),
     );
   }
-
-  Widget _buildEducationCard({
-    required int position,
-    required String degree,
-    required String institute,
-    required String duration,
-    required String percentage,
-    required bool isCurrentStudy,
-  }) {
-    return ScrollReveal(
-      staggerIndex: position,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isMobile = constraints.maxWidth < 500;
-          return HoverCard(
-            padding: const EdgeInsets.all(30),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        degree,
-                        style: GoogleFonts.poppins(
-                          color: const Color(0xFF64FFDA),
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    if (isCurrentStudy)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF64FFDA).withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: const Color(0xFF64FFDA),
-                            width: 1,
-                          ),
-                        ),
-                        child: Text(
-                          'Current',
-                          style: GoogleFonts.poppins(
-                            color: const Color(0xFF64FFDA),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 15),
-                Text(
-                  institute,
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                if (isMobile)
-                  Column(
-                    children: [
-                      _buildInfoItem(
-                        'Year of Passing',
-                        duration,
-                        Icons.calendar_today,
-                      ),
-                      const SizedBox(height: 12),
-                      _buildInfoItem(
-                        'Percentage / CGPI',
-                        percentage,
-                        Icons.grade,
-                      ),
-                    ],
-                  )
-                else
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildInfoItem(
-                          'Year of Passing',
-                          duration,
-                          Icons.calendar_today,
-                        ),
-                      ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: _buildInfoItem(
-                          'Percentage / CGPI',
-                          percentage,
-                          Icons.grade,
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildInfoItem(String label, String value, IconData icon) {
-    return _HoverInfoItem(label: label, value: value, icon: icon);
-  }
 }
 
-class _HoverInfoItem extends StatefulWidget {
-  final String label;
-  final String value;
-  final IconData icon;
+class _TrainingScrollCard extends StatelessWidget {
+  final int position;
+  final String badgeLabel;
+  final Color badgeBg;
+  final Color badgeFg;
+  final String year;
+  final String degree;
+  final String institute;
+  final String gradeLabel;
+  final IconData trailingIcon;
 
-  const _HoverInfoItem({
-    required this.label,
-    required this.value,
-    required this.icon,
+  const _TrainingScrollCard({
+    required this.position,
+    required this.badgeLabel,
+    required this.badgeBg,
+    required this.badgeFg,
+    required this.year,
+    required this.degree,
+    required this.institute,
+    required this.gradeLabel,
+    required this.trailingIcon,
   });
 
   @override
-  State<_HoverInfoItem> createState() => _HoverInfoItemState();
-}
-
-class _HoverInfoItemState extends State<_HoverInfoItem> {
-  bool _hover = false;
-
-  @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: AnimatedContainer(
-        duration: Motion.fast,
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: _hover
-                ? AppColors.accent.withValues(alpha: 0.4)
-                : Colors.white.withValues(alpha: 0.1),
-            width: 1,
-          ),
-        ),
+    return ScrollReveal(
+      staggerIndex: position,
+      style: RevealStyle.fadeUp,
+      child: ParchmentCard(
+        borderWidth: 2,
+        enableHoverLift: true,
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AnimatedRotation(
-                  turns: _hover ? 0.08 : 0,
-                  duration: Motion.fast,
-                  child: Icon(
-                    widget.icon,
-                    color: const Color(0xFF64FFDA),
-                    size: 16,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeBg,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        badgeLabel.toUpperCase(),
+                        style: AppTypography.mono(
+                          color: badgeFg,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      year,
+                      style: AppTypography.mono(
+                        color: AppColors.parchmentInk,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  degree,
+                  style: AppTypography.heading(
+                    color: AppColors.onParchment,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(height: 10),
                 Text(
-                  widget.label,
-                  style: GoogleFonts.poppins(
-                    color: Colors.white60,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                  institute,
+                  style: AppTypography.sans(
+                    color: AppColors.parchmentInk,
+                    fontSize: 14,
+                    height: 1.55,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              widget.value,
-              style: GoogleFonts.poppins(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.only(top: 12),
+              decoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: AppColors.parchmentOutlineVariant),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Text(
+                      gradeLabel,
+                      style: AppTypography.mono(
+                        color: AppColors.onParchment,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Icon(trailingIcon, color: AppColors.ropeWood, size: 20),
+                ],
               ),
             ),
           ],

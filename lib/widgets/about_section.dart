@@ -1,226 +1,326 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:responsive_framework/responsive_framework.dart';
+import 'grand_line_components.dart';
 import 'visual_effects.dart';
 
-class AboutSection extends StatelessWidget {
+class AboutSection extends StatefulWidget {
   const AboutSection({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final bool isMobile = ResponsiveBreakpoints.of(context).isMobile;
+  State<AboutSection> createState() => _AboutSectionState();
+}
 
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 20 : 50,
-        vertical: 80,
-      ),
-      color: const Color(0xCC111111),
+class _AboutSectionState extends State<AboutSection> {
+  static const _roles = [
+    'Flutter & Dart Specialist',
+    'Cross-Platform Navigator',
+    'Mobile UI/UX Craftsman',
+    'Android & REST API Builder',
+  ];
+  int _roleIndex = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!mounted) return;
+      setState(() => _roleIndex = (_roleIndex + 1) % _roles.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isMobile = AppBreakpoints.isMobile(context);
+    final bool isCompact = AppBreakpoints.isCompact(context);
+
+    return SectionContainer(
+      backgroundColor: AppColors.oceanNavy,
+      topDivider: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeading(title: 'About Me', isMobile: isMobile),
-          const SizedBox(height: 40),
-          isMobile ? _buildMobileLayout() : _buildDesktopLayout(),
+          StitchSectionHeader(
+            icon: Icons.explore_outlined,
+            chapterLabel: "Chapter I · Ship's Log",
+            title: 'The Navigator',
+            isMobile: isMobile,
+          ),
+          const SizedBox(height: 28),
+          ScrollReveal(
+            style: RevealStyle.fadeUp,
+            dy: 18,
+            child: ParchmentCard(
+              borderWidth: 4,
+              showRivets: true,
+              padding: EdgeInsets.all(isMobile ? 20 : 32),
+              child: isCompact
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildBioNarrative(),
+                        const SizedBox(height: 28),
+                        _buildCaptainsStats(),
+                      ],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 7, child: _buildBioNarrative()),
+                        const SizedBox(width: 32),
+                        Expanded(flex: 5, child: _buildCaptainsStats()),
+                      ],
+                    ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildMobileLayout() {
-    return Column(
-      children: [
-        _buildPersonalInfo(),
-        const SizedBox(height: 40),
-        _buildPersonalDetails(),
-      ],
-    );
-  }
-
-  Widget _buildDesktopLayout() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(flex: 2, child: _buildPersonalInfo()),
-        const SizedBox(width: 60),
-        Expanded(flex: 1, child: _buildPersonalDetails()),
-      ],
-    );
-  }
-
-  Widget _buildPersonalInfo() {
+  Widget _buildBioNarrative() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ScrollReveal(
-          style: RevealStyle.blurUp,
-          child: Text(
-            'Get to know me!',
-            style: GoogleFonts.poppins(
-              color: const Color(0xFF64FFDA),
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'ACTIVE ROLE:',
+              style: AppTypography.mono(
+                color: AppColors.strawHatCrimson,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.8,
+              ),
             ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        ScrollReveal(
-          staggerIndex: 1,
-          style: RevealStyle.fadeUp,
-          dy: 18,
-          child: Text(
-            'I\'m a passionate Flutter Developer and Software Engineer with experience in building cross-platform mobile applications. I completed my Master of Computer Application (MCA) in 2025 from Guru Nanak Institute of Management Studies, Mumbai.',
-            style: GoogleFonts.poppins(
-              color: Colors.white70,
-              fontSize: 16,
-              height: 1.6,
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        ScrollReveal(
-          staggerIndex: 2,
-          style: RevealStyle.fadeUp,
-          dy: 18,
-          child: Text(
-            'I have hands-on experience working with Flutter, Dart, REST APIs, and various mobile development technologies. I\'ve worked at Expointe IO as a Flutter Developer Intern and INOVEC Solution as a Software Developer Intern, where I developed cross-platform mobile apps and collaborated with teams to implement UI/UX designs.',
-            style: GoogleFonts.poppins(
-              color: Colors.white70,
-              fontSize: 16,
-              height: 1.6,
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        ScrollReveal(
-          staggerIndex: 3,
-          style: RevealStyle.fadeUp,
-          dy: 18,
-          child: Text(
-            'I\'m committed to delivering high-quality solutions that enhance user experience and meet business objectives. I enjoy working in Agile environments and conducting unit testing to ensure app stability and quality.',
-            style: GoogleFonts.poppins(
-              color: Colors.white70,
-              fontSize: 16,
-              height: 1.6,
-            ),
-          ),
-        ),
-        const SizedBox(height: 30),
-        ScrollReveal(
-          staggerIndex: 4,
-          style: RevealStyle.blurUp,
-          child: Text(
-            'When I\'m not coding, I enjoy playing video games and exploring new technologies to stay updated with the latest trends in software development.',
-            style: GoogleFonts.poppins(
-              color: Colors.white60,
-              fontSize: 15,
-              height: 1.6,
-              fontStyle: FontStyle.italic,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPersonalDetails() {
-    return ScrollReveal(
-      staggerIndex: 1,
-      style: RevealStyle.fadeRight,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isMobile = constraints.maxWidth < 500;
-          return HoverCard(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Personal Details',
-                  style: GoogleFonts.poppins(
-                    color: const Color(0xFF64FFDA),
-                    fontSize: 20,
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: Container(
+                key: ValueKey(_roleIndex),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.oceanNavy,
+                  borderRadius: BorderRadius.circular(9999),
+                  border: Border.all(color: AppColors.pirateGold),
+                ),
+                child: Text(
+                  _roles[_roleIndex],
+                  style: AppTypography.mono(
+                    color: AppColors.treasureGold,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 20),
-                _buildDetailItem('Name', 'Harshal Naresh Gupta', isMobile),
-                _buildDetailItem(
-                  'Date of Birth',
-                  '21st October, 2000',
-                  isMobile,
-                ),
-                _buildDetailItem('Nationality', 'Indian', isMobile),
-                _buildDetailItem('Gender', 'Male', isMobile),
-                _buildDetailItem(
-                  'Languages',
-                  'English, Hindi & Marathi',
-                  isMobile,
-                ),
-                _buildDetailItem('Location', 'Mumbai, India', isMobile),
-                _buildDetailItem('Phone', '+91 8433797599', isMobile),
-                _buildDetailItem(
-                  'Email',
-                  'harshalgupta113@gmail.com',
-                  isMobile,
-                ),
-              ],
+              ),
             ),
-          );
-        },
-      ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Charting clean architecture from mobile screens to cloud backends.',
+          style: AppTypography.heading(
+            color: AppColors.onParchment,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            height: 1.32,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          "I'm Harshal Naresh Gupta — a Flutter Developer and Software Engineer with a Master of Computer Application (MCA, 2025) from Guru Nanak Institute of Management Studies, Mumbai. Just as Nami charts unpredictable Grand Line currents, I turn product requirements into reliable, high-frame-rate mobile apps.",
+          style: AppTypography.sans(
+            color: AppColors.parchmentInk,
+            fontSize: 15.5,
+            height: 1.65,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "From shipping production Flutter apps as a Software Engineer at Enpointe Global to building mobile experiences at Inovec, I focus on clean state management, REST API integrations, Agile delivery, and thorough unit testing.",
+          style: AppTypography.sans(
+            color: AppColors.parchmentMuted,
+            fontSize: 14,
+            height: 1.6,
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildDetailItem(String label, String value, bool isMobile) {
-    if (isMobile) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '$label:',
-              style: GoogleFonts.poppins(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+  Widget _buildCaptainsStats() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.parchmentHigh,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: AppColors.ropeWood, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.only(bottom: 10),
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: AppColors.ropeWood),
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              style: GoogleFonts.poppins(color: Colors.white70, fontSize: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  "Captain's Stats",
+                  style: AppTypography.heading(
+                    color: AppColors.onParchment,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const Icon(
+                  Icons.military_tech_outlined,
+                  color: AppColors.strawHatCrimson,
+                  size: 22,
+                ),
+              ],
             ),
-          ],
-        ),
-      );
-    } else {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          ),
+          const SizedBox(height: 16),
+          const _StatBar(
+            label: 'Flutter & Dart Mastery',
+            percentText: '92%',
+            fraction: 0.92,
+            barColor: AppColors.strawHatCrimson,
+            valueColor: AppColors.strawHatCrimson,
+          ),
+          const SizedBox(height: 14),
+          const _StatBar(
+            label: 'REST APIs & Firebase',
+            percentText: '88%',
+            fraction: 0.88,
+            barColor: AppColors.oceanNavy,
+            valueColor: AppColors.oceanNavy,
+          ),
+          const SizedBox(height: 14),
+          const _StatBar(
+            label: 'UI Craft & Android',
+            percentText: '90%',
+            fraction: 0.90,
+            barColor: AppColors.ropeWood,
+            valueColor: AppColors.parchmentInk,
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.only(top: 12),
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: AppColors.parchmentOutlineVariant),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'HOME PORT',
+                  style: AppTypography.mono(
+                    color: AppColors.parchmentMuted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  'Mumbai · Remote Ready',
+                  style: AppTypography.mono(
+                    color: AppColors.onParchment,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatBar extends StatelessWidget {
+  final String label;
+  final String percentText;
+  final double fraction;
+  final Color barColor;
+  final Color valueColor;
+
+  const _StatBar({
+    required this.label,
+    required this.percentText,
+    required this.fraction,
+    required this.barColor,
+    required this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            SizedBox(
-              width: 80,
+            Flexible(
               child: Text(
-                '$label:',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+                label,
+                style: AppTypography.mono(
+                  color: AppColors.onParchment,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-            Expanded(
-              child: Text(
-                value,
-                style: GoogleFonts.poppins(color: Colors.white70, fontSize: 14),
+            Text(
+              percentText,
+              style: AppTypography.mono(
+                color: valueColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
         ),
-      );
-    }
+        const SizedBox(height: 6),
+        Container(
+          height: 10,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: AppColors.parchmentOutlineVariant,
+            borderRadius: BorderRadius.circular(9999),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: fraction,
+            child: Container(
+              decoration: BoxDecoration(
+                color: barColor,
+                borderRadius: BorderRadius.circular(9999),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

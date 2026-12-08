@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:responsive_framework/responsive_framework.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'grand_line_components.dart';
 import 'visual_effects.dart';
 
 class ProjectsSection extends StatefulWidget {
@@ -12,828 +13,435 @@ class ProjectsSection extends StatefulWidget {
 }
 
 class _ProjectsSectionState extends State<ProjectsSection> {
-  bool _showAllProjects = false;
+  String _selectedFilter = 'all';
+
+  static const _projects = [
+    (
+      category: 'flutter',
+      bounty: 'WANTED · ฿ 450,000,000',
+      title: 'My YRF — Employee Management System',
+      impact: 'Play Store & App Store',
+      description:
+          'Comprehensive HRMS mobile app for Yash Raj Films providing attendance tracking, leave management, digital HR services, and real-time push notifications across Android & iOS.',
+      technologies: ['Flutter', 'Dart', 'REST API', 'Firebase'],
+      androidUrl:
+          'https://play.google.com/store/apps/details?id=com.yashrajfilms.hrms&hl=en_IN',
+      iosUrl: 'https://apps.apple.com/in/app/my-yrf/id6749893849',
+      githubUrl: null,
+    ),
+    (
+      category: 'flutter',
+      bounty: 'WANTED · ฿ 380,000,000',
+      title: 'Novo Cinemas — Movie Booking App',
+      impact: 'Live Production App',
+      description:
+          'Feature-rich cinema ticket booking app for Novo Cinemas and Grand Cinema chains with interactive seat selection, showtimes, payment gateways, and loyalty rewards.',
+      technologies: ['Flutter', 'Dart', 'Payments', 'REST API'],
+      androidUrl:
+          'https://play.google.com/store/apps/details?id=com.grandcinema.gcapp.screens&hl=en_IN',
+      iosUrl: 'https://apps.apple.com/in/app/novo-cinemas/id363121411',
+      githubUrl: null,
+    ),
+    (
+      category: 'android',
+      bounty: 'WANTED · ฿ 210,000,000',
+      title: 'Fitness Tracker App',
+      impact: 'Android Fitness API',
+      description:
+          'Native Android app built with Kotlin to track daily step counts, integrate Android Fitness APIs, and calculate BMI with personalized health suggestions.',
+      technologies: ['Kotlin', 'Android', 'Fitness APIs', 'BMI'],
+      androidUrl: null,
+      iosUrl: null,
+      githubUrl: 'https://github.com/harshalgupta113',
+    ),
+    (
+      category: 'flutter',
+      bounty: 'WANTED · ฿ 180,000,000',
+      title: 'Flutter Movie Explorer',
+      impact: 'TMDb API Client',
+      description:
+          'Flutter application powered by the TMDb API to browse trending movies and TV shows with responsive layouts, clean navigation, and state management.',
+      technologies: ['Flutter', 'Dart', 'TMDb API', 'State Mgmt'],
+      androidUrl: null,
+      iosUrl: null,
+      githubUrl: 'https://github.com/harshalgupta113',
+    ),
+  ];
+
+  Future<void> _launchURL(String url) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(
+        uri,
+        mode: kIsWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.externalApplication,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = ResponsiveBreakpoints.of(context).isMobile;
+    final bool isMobile = AppBreakpoints.isMobile(context);
+    final bool isCompact = AppBreakpoints.isCompact(context);
+    final filtered = _selectedFilter == 'all'
+        ? _projects
+        : _projects.where((p) => p.category == _selectedFilter).toList();
 
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 20 : 50,
-        vertical: 80,
-      ),
-      color: Colors.transparent,
+    return SectionContainer(
+      backgroundColor: AppColors.oceanNavy,
+      topDivider: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeading(title: 'Projects', isMobile: isMobile),
-          const SizedBox(height: 40),
-          ScrollReveal(
-            child: Text(
-              'Live Projects',
-              style: GoogleFonts.poppins(
-                color: Colors.white70,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
+          Wrap(
+            spacing: 24,
+            runSpacing: 16,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              StitchSectionHeader(
+                icon: Icons.payments_outlined,
+                chapterLabel: 'Chapter IV · Featured Work',
+                title: 'Bounty Board',
+                isMobile: isMobile,
               ),
-            ),
+              _FilterTabs(
+                selected: _selectedFilter,
+                onSelect: (val) => setState(() => _selectedFilter = val),
+              ),
+            ],
           ),
-          const SizedBox(height: 30),
-          if (isMobile)
-            _buildMobileLayout()
-          else
-            StickyViewport(
-              pages: _getDisplayedProjects().length,
-              builder: (context, progress) => _ProjectStage(
-                projects: _getDisplayedProjects(),
-                progress: progress,
-              ),
-            ),
-          if (_getProjectsList().length > 2) ...[
-            const SizedBox(height: 40),
-            Center(
-              child: GlowButton(
-                filled: false,
-                onPressed: () {
-                  setState(() {
-                    _showAllProjects = !_showAllProjects;
-                  });
-                },
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 30,
-                  vertical: 15,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _showAllProjects ? 'Show Less' : 'See More Projects',
-                      style: GoogleFonts.poppins(
-                        color: const Color(0xFF64FFDA),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+          const SizedBox(height: 32),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = isMobile ? 1 : (isCompact ? 2 : 2);
+              const spacing = 24.0;
+              final cardWidth =
+                  (constraints.maxWidth - spacing * (columns - 1)) / columns;
+
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  for (var i = 0; i < filtered.length; i++)
+                    SizedBox(
+                      width: cardWidth,
+                      child: _BountyCard(
+                        index: i,
+                        project: filtered[i],
+                        onLaunchUrl: _launchURL,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    AnimatedRotation(
-                      turns: _showAllProjects ? 0.5 : 0,
-                      duration: Motion.normal,
-                      child: const Icon(
-                        Icons.keyboard_arrow_down,
-                        color: Color(0xFF64FFDA),
-                        size: 24,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
   }
+}
 
-  List<Map<String, dynamic>> _getProjectsList() {
-    return [
-      {
-        'title': 'My YRF - Employee Management System',
-        'description':
-            'A comprehensive HRMS (Human Resource Management System) mobile application for Yash Raj Films. The app provides employees with seamless access to HR services, attendance tracking, leave management, and company updates. Available on both Android and iOS platforms.',
-        'technologies': [
-          'Flutter',
-          'Dart',
-          'REST API',
-          'Firebase',
-          'Push Notifications',
-        ],
-        'features': [
-          'Employee attendance and leave management',
-          'Digital HR services and documentation',
-          'Real-time notifications and updates',
-          'Cross-platform support (Android & iOS)',
-          'Secure authentication and data management',
-        ],
-        'links': {
-          'android':
-              'https://play.google.com/store/apps/details?id=com.yashrajfilms.hrms&hl=en_IN',
-          'ios': 'https://apps.apple.com/in/app/my-yrf/id6749893849',
-        },
-      },
-      {
-        'title': 'Novo Cinemas - Movie Booking App',
-        'description':
-            'A feature-rich cinema booking application for Novo Cinemas and Grand Cinema chains. The app offers seamless movie booking, seat selection, show timings, and loyalty rewards. Provides users with a smooth ticket booking experience across multiple cinema locations.',
-        'technologies': [
-          'Flutter',
-          'Dart',
-          'Payment Gateway',
-          'REST API',
-          'Location Services',
-        ],
-        'features': [
-          'Browse movies and showtimes',
-          'Interactive seat selection and booking',
-          'Multiple payment options integration',
-          'Loyalty program and rewards',
-          'Multi-cinema location support',
-        ],
-        'links': {
-          'android':
-              'https://play.google.com/store/apps/details?id=com.grandcinema.gcapp.screens&hl=en_IN',
-          'ios': 'https://apps.apple.com/in/app/novo-cinemas/id363121411',
-        },
-      },
-      {
-        'title': 'Fitness Tracker App',
-        'description':
-            'Developed an Android app using Kotlin to track daily step counts and calculate BMI with health suggestions. Integrated Android Fitness APIs for step tracking and day-specific data display.',
-        'technologies': ['Kotlin', 'Android', 'Fitness APIs', 'BMI Calculator'],
-        'features': [
-          'Daily step count tracking',
-          'BMI calculation with health suggestions',
-          'Android Fitness API integration',
-          'Day-specific data display',
-        ],
-      },
-      {
-        'title': 'Flutter Movie App',
-        'description':
-            'A Flutter-based movie app that uses the TMDb API to display movies and TV shows. This project demonstrates key Flutter concepts such as API integration, navigation, state management, and responsive UI design.',
-        'technologies': ['Flutter', 'Dart', 'TMDb API', 'State Management'],
-        'features': [
-          'Movie and TV show listings',
-          'API integration with TMDb',
-          'Responsive UI design',
-          'Navigation and state management',
-        ],
-      },
+class _FilterTabs extends StatelessWidget {
+  final String selected;
+  final ValueChanged<String> onSelect;
+
+  const _FilterTabs({required this.selected, required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    const tabs = [
+      (id: 'all', label: 'ALL'),
+      (id: 'flutter', label: 'FLUTTER'),
+      (id: 'android', label: 'ANDROID'),
     ];
-  }
 
-  List<Map<String, dynamic>> _getDisplayedProjects() {
-    final projects = _getProjectsList();
-    return _showAllProjects ? projects : projects.take(2).toList();
-  }
-
-  Widget _buildMobileLayout() {
-    final projects = _getDisplayedProjects();
-    return Column(
-      children: projects
-          .asMap()
-          .entries
-          .map(
-            (entry) => Padding(
-              padding: EdgeInsets.only(
-                bottom: entry.key < projects.length - 1 ? 30 : 0,
-              ),
-              child: _buildProjectCard(
-                position: entry.key,
-                title: entry.value['title'],
-                description: entry.value['description'],
-                technologies: List<String>.from(entry.value['technologies']),
-                features: List<String>.from(entry.value['features']),
-                links: entry.value['links'],
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: AppColors.deepSea,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: AppColors.ropeWood),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final tab in tabs)
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => onSelect(tab.id),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected == tab.id
+                        ? AppColors.pirateGold
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    tab.label,
+                    style: AppTypography.mono(
+                      color: selected == tab.id
+                          ? AppColors.onPirateGold
+                          : AppColors.parchment,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
               ),
             ),
-          )
-          .toList(),
+        ],
+      ),
     );
   }
+}
 
-  Widget _buildProjectCard({
-    required int position,
-    required String title,
-    required String description,
-    required List<String> technologies,
-    required List<String> features,
-    Map<String, String>? links,
-  }) {
+class _BountyCard extends StatelessWidget {
+  final int index;
+  final ({
+    String category,
+    String bounty,
+    String title,
+    String impact,
+    String description,
+    List<String> technologies,
+    String? androidUrl,
+    String? iosUrl,
+    String? githubUrl,
+  }) project;
+  final Future<void> Function(String) onLaunchUrl;
+
+  const _BountyCard({
+    required this.index,
+    required this.project,
+    required this.onLaunchUrl,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return ScrollReveal(
-      staggerIndex: position,
-      style: position.isEven ? RevealStyle.fadeLeft : RevealStyle.fadeRight,
-      child: HoverCard(
-        padding: const EdgeInsets.all(30),
+      staggerIndex: index,
+      style: RevealStyle.fadeUp,
+      child: ParchmentCard(
+        borderWidth: 4,
+        enableHoverLift: true,
+        padding: const EdgeInsets.all(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: GoogleFonts.poppins(
-                color: const Color(0xFF64FFDA),
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 15),
-            Text(
-              description,
-              style: GoogleFonts.poppins(
-                color: Colors.white70,
-                fontSize: 15,
-                height: 1.6,
-              ),
-            ),
-            const SizedBox(height: 25),
-            Text(
-              'Technologies Used:',
-              style: GoogleFonts.poppins(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: technologies
-                  .asMap()
-                  .entries
-                  .map((entry) => _TechBadge(label: entry.value, index: entry.key))
-                  .toList(),
-            ),
-            const SizedBox(height: 25),
-            Text(
-              'Key Features:',
-              style: GoogleFonts.poppins(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 15),
-            ...features.map(
-              (feature) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      margin: const EdgeInsets.only(top: 6, right: 10),
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF64FFDA),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        feature,
-                        style: GoogleFonts.poppins(
-                          color: Colors.white70,
-                          fontSize: 14,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                  ],
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.only(bottom: 12),
+              decoration: const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: AppColors.parchmentInk, width: 2),
                 ),
               ),
-            ),
-            if (links != null && links.isNotEmpty) ...[
-              const SizedBox(height: 25),
-              Text(
-                'Available On:',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 15),
-              Wrap(
-                spacing: 15,
-                runSpacing: 15,
+              child: Column(
                 children: [
-                  if (links['android'] != null)
-                    _buildStoreButton(
-                      label: 'Google Play',
-                      icon: Icons.android,
-                      url: links['android']!,
+                  Text(
+                    project.bounty,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.mono(
+                      color: AppColors.strawHatCrimson,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.4,
                     ),
-                  if (links['ios'] != null)
-                    _buildStoreButton(
-                      label: 'App Store',
-                      icon: Icons.apple,
-                      url: links['ios']!,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    project.title,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.heading(
+                      color: AppColors.onParchment,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.parchmentHigh,
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: AppColors.ropeWood),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'IMPACT',
+                    style: AppTypography.mono(
+                      color: AppColors.parchmentInk,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    project.impact,
+                    style: AppTypography.mono(
+                      color: AppColors.strawHatCrimson,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              project.description,
+              style: AppTypography.sans(
+                color: AppColors.parchmentInk,
+                fontSize: 14,
+                height: 1.55,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (var t = 0; t < project.technologies.length; t++)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.oceanNavy,
+                      borderRadius: BorderRadius.circular(9999),
+                    ),
+                    child: Text(
+                      project.technologies[t],
+                      style: AppTypography.mono(
+                        color: t == 0
+                            ? AppColors.treasureGold
+                            : AppColors.parchment,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.only(top: 12),
+              decoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: AppColors.parchmentOutlineVariant),
+                ),
+              ),
+              child: Row(
+                children: [
+                  if (project.androidUrl != null) ...[
+                    Expanded(
+                      child: _CardActionButton(
+                        icon: FontAwesomeIcons.googlePlay,
+                        label: 'Play Store',
+                        primary: false,
+                        onTap: () => onLaunchUrl(project.androidUrl!),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  if (project.iosUrl != null)
+                    Expanded(
+                      child: _CardActionButton(
+                        icon: FontAwesomeIcons.appStoreIos,
+                        label: 'App Store',
+                        primary: true,
+                        onTap: () => onLaunchUrl(project.iosUrl!),
+                      ),
+                    ),
+                  if (project.githubUrl != null)
+                    Expanded(
+                      child: _CardActionButton(
+                        icon: FontAwesomeIcons.github,
+                        label: 'View on GitHub',
+                        primary: false,
+                        onTap: () => onLaunchUrl(project.githubUrl!),
+                      ),
                     ),
                 ],
               ),
-            ],
+            ),
           ],
         ),
       ),
     );
   }
-
-  Widget _buildStoreButton({
-    required String label,
-    required IconData icon,
-    required String url,
-  }) {
-    return _StoreButton(label: label, icon: icon, url: url);
-  }
 }
 
-class _ProjectStage extends StatelessWidget {
-  final List<Map<String, dynamic>> projects;
-  final double progress;
-
-  const _ProjectStage({
-    required this.projects,
-    required this.progress,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final n = projects.isEmpty ? 1 : projects.length;
-    final raw = progress * n;
-    final index = raw.floor().clamp(0, n - 1);
-    final local = (raw - index).clamp(0.0, 1.0);
-    final project = projects[index];
-    final number = (index + 1).toString().padLeft(2, '0');
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(50, 88, 50, 32),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 5,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(right: 12, bottom: 24),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 450),
-                switchInCurve: Motion.curve,
-                layoutBuilder: (current, previous) {
-                  return Stack(
-                    alignment: Alignment.topLeft,
-                    children: [
-                      ...previous,
-                      if (current != null) current,
-                    ],
-                  );
-                },
-                transitionBuilder: (child, animation) {
-                  return FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.06),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  );
-                },
-                child: _ProjectInfo(
-                  key: ValueKey(index),
-                  number: number,
-                  title: project['title'] as String,
-                  description: project['description'] as String,
-                  technologies: List<String>.from(project['technologies']),
-                  features: List<String>.from(project['features']),
-                  links: project['links'] as Map<String, String>?,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 40),
-          Expanded(
-            flex: 4,
-            child: _CinematicVisual(
-              index: index,
-              local: local,
-              title: project['title'] as String,
-              number: number,
-              total: n,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProjectInfo extends StatelessWidget {
-  final String number;
-  final String title;
-  final String description;
-  final List<String> technologies;
-  final List<String> features;
-  final Map<String, String>? links;
-
-  const _ProjectInfo({
-    super.key,
-    required this.number,
-    required this.title,
-    required this.description,
-    required this.technologies,
-    required this.features,
-    this.links,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          number,
-          style: GoogleFonts.poppins(
-            color: AppColors.accent.withValues(alpha: 0.7),
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 4,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          title,
-          style: GoogleFonts.poppins(
-            color: const Color(0xFF64FFDA),
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            height: 1.2,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          description,
-          style: GoogleFonts.poppins(
-            color: Colors.white70,
-            fontSize: 15,
-            height: 1.6,
-          ),
-        ),
-        const SizedBox(height: 22),
-        Text(
-          'Technologies Used:',
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: technologies
-              .asMap()
-              .entries
-              .map((entry) => _TechBadge(label: entry.value, index: entry.key))
-              .toList(),
-        ),
-        const SizedBox(height: 22),
-        Text(
-          'Key Features:',
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 12),
-        ...features.map(
-          (feature) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  margin: const EdgeInsets.only(top: 6, right: 10),
-                  width: 6,
-                  height: 6,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF64FFDA),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    feature,
-                    style: GoogleFonts.poppins(
-                      color: Colors.white70,
-                      fontSize: 14,
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (links != null && links!.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          Text(
-            'Available On:',
-            style: GoogleFonts.poppins(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 15,
-            runSpacing: 15,
-            children: [
-              if (links!['android'] != null)
-                _StoreButton(
-                  label: 'Google Play',
-                  icon: Icons.android,
-                  url: links!['android']!,
-                ),
-              if (links!['ios'] != null)
-                _StoreButton(
-                  label: 'App Store',
-                  icon: Icons.apple,
-                  url: links!['ios']!,
-                ),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _CinematicVisual extends StatefulWidget {
-  final int index;
-  final double local;
-  final String title;
-  final String number;
-  final int total;
-
-  const _CinematicVisual({
-    required this.index,
-    required this.local,
-    required this.title,
-    required this.number,
-    required this.total,
-  });
-
-  @override
-  State<_CinematicVisual> createState() => _CinematicVisualState();
-}
-
-class _CinematicVisualState extends State<_CinematicVisual> {
-  Offset _pointer = Offset.zero;
-
-  static const _palettes = [
-    [Color(0xFF0B2A24), Color(0xFF64FFDA)],
-    [Color(0xFF16132B), Color(0xFF8AA4FF)],
-    [Color(0xFF2A1C0E), Color(0xFFE2B98A)],
-    [Color(0xFF0C2230), Color(0xFF6EC8F0)],
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final fine = Motion.isFinePointer(context);
-    final reduce = Motion.reduce(context);
-    final palette = _palettes[widget.index % _palettes.length];
-    final peak = 1 - (widget.local - 0.5).abs() * 2;
-    final scale = reduce ? 1.0 : 0.92 + 0.08 * peak;
-    final radius = 18.0 + 10 * peak;
-
-    return MouseRegion(
-      onHover: fine
-          ? (event) {
-              final box = context.findRenderObject() as RenderBox?;
-              if (box == null) return;
-              final local = box.globalToLocal(event.position);
-              setState(() => _pointer = local);
-            }
-          : null,
-      onExit: fine ? (_) => setState(() => _pointer = Offset.zero) : null,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final cx = constraints.maxWidth / 2;
-          final cy = constraints.maxHeight / 2;
-          final dx = _pointer == Offset.zero ? 0.0 : (_pointer.dx - cx) / cx;
-          final dy = _pointer == Offset.zero ? 0.0 : (_pointer.dy - cy) / cy;
-          return Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0012)
-              ..rotateY(dx * 0.08)
-              ..rotateX(-dy * 0.06)
-              ..scaleByDouble(scale, scale, 1, 1),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 80),
-              curve: Curves.easeOut,
-              height: constraints.maxHeight.clamp(280, 640),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(radius),
-                border: Border.all(
-                  color: palette[1].withValues(alpha: 0.35),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: palette[1].withValues(alpha: 0.16),
-                    blurRadius: 36,
-                    offset: const Offset(0, 18),
-                  ),
-                ],
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    palette[0],
-                    Color.lerp(palette[0], palette[1], 0.35)!,
-                  ],
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(radius),
-                child: Stack(
-                clipBehavior: Clip.hardEdge,
-                children: [
-                  Positioned(
-                    right: 12,
-                    top: 8,
-                    child: Text(
-                      widget.number,
-                      style: GoogleFonts.poppins(
-                        fontSize: 88,
-                        fontWeight: FontWeight.w700,
-                        color: palette[1].withValues(alpha: 0.28),
-                        height: 1,
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'PROJECT',
-                          style: GoogleFonts.poppins(
-                            color: palette[1],
-                            fontSize: 12,
-                            letterSpacing: 3,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          widget.title,
-                          style: GoogleFonts.poppins(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600,
-                            height: 1.3,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        Row(
-                          children: List.generate(widget.total, (i) {
-                            final active = i == widget.index;
-                            return AnimatedContainer(
-                              duration: Motion.fast,
-                              margin: const EdgeInsets.only(right: 8),
-                              width: active ? 28 : 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: active
-                                    ? palette[1]
-                                    : Colors.white.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            );
-                          }),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _TechBadge extends StatefulWidget {
+class _CardActionButton extends StatefulWidget {
+  final FaIconData icon;
   final String label;
-  final int index;
-  const _TechBadge({required this.label, required this.index});
+  final bool primary;
+  final VoidCallback onTap;
 
-  @override
-  State<_TechBadge> createState() => _TechBadgeState();
-}
-
-class _TechBadgeState extends State<_TechBadge> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: AnimatedContainer(
-        duration: Motion.fast,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        transform: Matrix4.identity()
-          ..translateByDouble(0, _hover ? -2 : 0, 0, 1)
-          ..scaleByDouble(_hover ? 1.04 : 1, _hover ? 1.04 : 1, 1, 1),
-        decoration: BoxDecoration(
-          color: const Color(0xFF64FFDA).withValues(alpha: _hover ? 0.18 : 0.1),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: const Color(0xFF64FFDA).withValues(alpha: _hover ? 0.7 : 0.3),
-            width: 1,
-          ),
-        ),
-        child: Text(
-          widget.label,
-          style: GoogleFonts.poppins(
-            color: const Color(0xFF64FFDA),
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StoreButton extends StatefulWidget {
-  final String label;
-  final IconData icon;
-  final String url;
-
-  const _StoreButton({
-    required this.label,
+  const _CardActionButton({
     required this.icon,
-    required this.url,
+    required this.label,
+    required this.primary,
+    required this.onTap,
   });
 
   @override
-  State<_StoreButton> createState() => _StoreButtonState();
+  State<_CardActionButton> createState() => _CardActionButtonState();
 }
 
-class _StoreButtonState extends State<_StoreButton> {
-  bool _hover = false;
+class _CardActionButtonState extends State<_CardActionButton> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
+    final bg = widget.primary
+        ? (_hovered ? AppColors.pirateGold : AppColors.strawHatCrimson)
+        : (_hovered ? AppColors.deepSea : AppColors.oceanNavy);
+    final fg = widget.primary && _hovered
+        ? AppColors.onPirateGold
+        : Colors.white;
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
-        onTap: () async {
-          final Uri uri = Uri.parse(widget.url);
-          if (await canLaunchUrl(uri)) {
-            await launchUrl(uri, mode: LaunchMode.externalApplication);
-          } else {
-            debugPrint('Could not launch ${widget.url}');
-          }
-        },
+        onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: Motion.fast,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          transform: Matrix4.identity()
-            ..translateByDouble(0, _hover ? -2 : 0, 0, 1),
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: _hover ? 0.1 : 0.05),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: _hover
-                  ? AppColors.accent.withValues(alpha: 0.5)
-                  : Colors.white.withValues(alpha: 0.2),
-              width: 1,
-            ),
+            color: bg,
+            borderRadius: BorderRadius.circular(4),
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(widget.icon, color: const Color(0xFF64FFDA), size: 20),
-              const SizedBox(width: 8),
-              Text(
-                widget.label,
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(width: 4),
-              AnimatedSlide(
-                offset: _hover ? const Offset(0.12, -0.12) : Offset.zero,
-                duration: Motion.fast,
-                child: Icon(
-                  Icons.open_in_new,
-                  color: Colors.white.withValues(alpha: 0.5),
-                  size: 14,
+              FaIcon(widget.icon, size: 13, color: fg),
+              const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  widget.label,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.mono(
+                    color: fg,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

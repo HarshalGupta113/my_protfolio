@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:responsive_framework/responsive_framework.dart';
 import '../widgets/header_section.dart';
 import '../widgets/about_section.dart';
 import '../widgets/experience_section.dart';
@@ -8,6 +7,7 @@ import '../widgets/projects_section.dart';
 import '../widgets/skills_section.dart';
 import '../widgets/contact_section.dart';
 import '../widgets/navigation_bar.dart';
+import '../widgets/grand_line_components.dart';
 import '../widgets/visual_effects.dart';
 
 class PortfolioHome extends StatefulWidget {
@@ -107,7 +107,8 @@ class _PortfolioHomeState extends State<PortfolioHome> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMobile = ResponsiveBreakpoints.of(context).isMobile;
+    final bool isCompact = AppBreakpoints.isCompact(context);
+    final bool isMobile = AppBreakpoints.isMobile(context);
     final reduce = Motion.reduce(context);
     final fine = Motion.isFinePointer(context);
 
@@ -136,6 +137,7 @@ class _PortfolioHomeState extends State<PortfolioHome> {
                     key: _sectionKeys[0],
                     child: HeaderSection(
                       onContactTap: () => scrollToSection(6),
+                      onBountiesTap: () => scrollToSection(4),
                       pointer: _pointer,
                       scrollOffset: _scrollOffset,
                     ),
@@ -151,46 +153,29 @@ class _PortfolioHomeState extends State<PortfolioHome> {
                   ),
                   Container(key: _sectionKeys[4], child: const ProjectsSection()),
                   Container(key: _sectionKeys[5], child: const SkillsSection()),
-                  Container(key: _sectionKeys[6], child: const ContactSection()),
+                  Container(
+                    key: _sectionKeys[6],
+                    child: ContactSection(
+                      onBackToTop: () => scrollToSection(0),
+                    ),
+                  ),
                 ],
-              ),
-            ),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: ValueListenableBuilder<double>(
-                  valueListenable: _scrollProgress,
-                  builder: (context, p, _) {
-                    return DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Color.lerp(
-                              Colors.transparent,
-                              const Color(0xFF061411),
-                              (p * 1.2).clamp(0.0, 0.35),
-                            )!,
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
               ),
             ),
             Positioned.fill(
               child: CursorLight(pointer: _pointer, enabled: fine && !reduce),
             ),
-            if (!isMobile)
+            if (!isCompact)
               PortfolioNavigationBar(
                 onSectionTap: scrollToSection,
                 activeIndex: _activeSection,
                 scrollOffset: _scrollOffset,
               ),
-            if (isMobile)
-              _MobileMenuButton(scrollOffset: _scrollOffset),
+            if (isCompact)
+              _CompactTopBar(
+                scrollOffset: _scrollOffset,
+                onBrandTap: () => scrollToSection(0),
+              ),
             Positioned(
               top: 0,
               left: 0,
@@ -202,9 +187,9 @@ class _PortfolioHomeState extends State<PortfolioHome> {
           ],
         ),
       ),
-      drawer: isMobile
+      drawer: isCompact
           ? Drawer(
-              backgroundColor: const Color(0xFF1A1A1A).withValues(alpha: 0.96),
+              backgroundColor: AppColors.bgElevated.withValues(alpha: 0.98),
               child: PortfolioNavigationBar(
                 onSectionTap: (index) {
                   Navigator.pop(context);
@@ -219,42 +204,91 @@ class _PortfolioHomeState extends State<PortfolioHome> {
   }
 }
 
-class _MobileMenuButton extends StatelessWidget {
+class _CompactTopBar extends StatelessWidget {
   final ValueNotifier<double> scrollOffset;
+  final VoidCallback onBrandTap;
 
-  const _MobileMenuButton({required this.scrollOffset});
+  const _CompactTopBar({
+    required this.scrollOffset,
+    required this.onBrandTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<double>(
-      valueListenable: scrollOffset,
-      builder: (context, offset, _) {
-        final visible = offset > 80;
-        return AnimatedPositioned(
-          duration: Motion.normal,
-          curve: Motion.curve,
-          top: visible ? 16 : -60,
-          right: 16,
-          child: AnimatedOpacity(
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: ValueListenableBuilder<double>(
+        valueListenable: scrollOffset,
+        builder: (context, offset, _) {
+          final scrolled = offset > 40;
+          return AnimatedContainer(
             duration: Motion.normal,
-            opacity: visible ? 1 : 0,
-            child: Builder(
-              builder: (context) => Material(
-                color: Colors.black.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
-                  onTap: () => Scaffold.of(context).openDrawer(),
-                  borderRadius: BorderRadius.circular(14),
-                  child: const Padding(
-                    padding: EdgeInsets.all(10),
-                    child: Icon(Icons.menu, color: Colors.white, size: 22),
-                  ),
+            curve: Motion.curve,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            decoration: BoxDecoration(
+              color: scrolled
+                  ? AppColors.bgElevated.withValues(alpha: 0.92)
+                  : Colors.transparent,
+              border: Border(
+                bottom: BorderSide(
+                  color: scrolled ? AppColors.borderSubtle : Colors.transparent,
                 ),
               ),
             ),
-          ),
-        );
-      },
+            child: SafeArea(
+              bottom: false,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  GestureDetector(
+                    onTap: onBrandTap,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const JollyRogerStrawHatEmblem(size: 36),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Harshal Gupta',
+                          style: AppTypography.decorative(
+                            color: AppColors.parchment,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Builder(
+                    builder: (context) => Material(
+                      color: AppColors.deepSea,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        onTap: () => Scaffold.of(context).openDrawer(),
+                        customBorder: const CircleBorder(),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.pirateGold),
+                          ),
+                          child: const Icon(
+                            Icons.menu_rounded,
+                            color: AppColors.treasureGold,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
