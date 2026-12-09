@@ -25,15 +25,15 @@ git push origin <your-branch-name>
 
 ## 2. Build the Flutter Web App
 
-Because this repository is hosted as a GitHub Pages project site at `https://harshalgupta113.github.io/my_protfolio/`, pass `--base-href /my_protfolio/` so assets and scripts resolve correctly:
+Build the release web bundle with `--base-href /` for root-domain hosting (such as Vercel at `https://my-protfolio-vert-beta.vercel.app/` or a custom domain):
 
 ```bash
 flutter clean
 flutter pub get
-flutter build web --release --base-href /my_protfolio/
+flutter build web --release --base-href /
 ```
 
-> **Note:** If you later configure a custom domain (with a `CNAME` file) or host at a root domain (such as Vercel), use `--base-href /` instead.
+> **Note:** If you are serving directly from GitHub's project URL (`https://harshalgupta113.github.io/my_protfolio/`) without Vercel or a custom domain, use `--base-href /my_protfolio/` instead.
 
 The compiled static site will be generated in `build/web/`.
 
