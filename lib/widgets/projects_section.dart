@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../models/project_item.dart';
+import '../services/portfolio_repository.dart';
 import 'grand_line_components.dart';
 import 'visual_effects.dart';
 
@@ -14,59 +16,6 @@ class ProjectsSection extends StatefulWidget {
 
 class _ProjectsSectionState extends State<ProjectsSection> {
   String _selectedFilter = 'all';
-
-  static const _projects = [
-    (
-      category: 'flutter',
-      bounty: 'WANTED · ฿ 450,000,000',
-      title: 'My YRF — Employee Management System',
-      impact: 'Play Store & App Store',
-      description:
-          'Comprehensive HRMS mobile app for Yash Raj Films providing attendance tracking, leave management, digital HR services, and real-time push notifications across Android & iOS.',
-      technologies: ['Flutter', 'Dart', 'REST API', 'Firebase'],
-      androidUrl:
-          'https://play.google.com/store/apps/details?id=com.yashrajfilms.hrms&hl=en_IN',
-      iosUrl: 'https://apps.apple.com/in/app/my-yrf/id6749893849',
-      githubUrl: null,
-    ),
-    (
-      category: 'flutter',
-      bounty: 'WANTED · ฿ 380,000,000',
-      title: 'Novo Cinemas — Movie Booking App',
-      impact: 'Live Production App',
-      description:
-          'Feature-rich cinema ticket booking app for Novo Cinemas and Grand Cinema chains with interactive seat selection, showtimes, payment gateways, and loyalty rewards.',
-      technologies: ['Flutter', 'Dart', 'Payments', 'REST API'],
-      androidUrl:
-          'https://play.google.com/store/apps/details?id=com.grandcinema.gcapp.screens&hl=en_IN',
-      iosUrl: 'https://apps.apple.com/in/app/novo-cinemas/id363121411',
-      githubUrl: null,
-    ),
-    (
-      category: 'android',
-      bounty: 'WANTED · ฿ 210,000,000',
-      title: 'Fitness Tracker App',
-      impact: 'Android Fitness API',
-      description:
-          'Native Android app built with Kotlin to track daily step counts, integrate Android Fitness APIs, and calculate BMI with personalized health suggestions.',
-      technologies: ['Kotlin', 'Android', 'Fitness APIs', 'BMI'],
-      androidUrl: null,
-      iosUrl: null,
-      githubUrl: 'https://github.com/harshalgupta113',
-    ),
-    (
-      category: 'flutter',
-      bounty: 'WANTED · ฿ 180,000,000',
-      title: 'Flutter Movie Explorer',
-      impact: 'TMDb API Client',
-      description:
-          'Flutter application powered by the TMDb API to browse trending movies and TV shows with responsive layouts, clean navigation, and state management.',
-      technologies: ['Flutter', 'Dart', 'TMDb API', 'State Mgmt'],
-      androidUrl: null,
-      iosUrl: null,
-      githubUrl: 'https://github.com/harshalgupta113',
-    ),
-  ];
 
   Future<void> _launchURL(String url) async {
     final uri = Uri.parse(url);
@@ -84,9 +33,6 @@ class _ProjectsSectionState extends State<ProjectsSection> {
   Widget build(BuildContext context) {
     final bool isMobile = AppBreakpoints.isMobile(context);
     final bool isCompact = AppBreakpoints.isCompact(context);
-    final filtered = _selectedFilter == 'all'
-        ? _projects
-        : _projects.where((p) => p.category == _selectedFilter).toList();
 
     return SectionContainer(
       backgroundColor: AppColors.oceanNavy,
@@ -113,27 +59,42 @@ class _ProjectsSectionState extends State<ProjectsSection> {
             ],
           ),
           const SizedBox(height: 32),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = isMobile ? 1 : (isCompact ? 2 : 2);
-              const spacing = 24.0;
-              final cardWidth =
-                  (constraints.maxWidth - spacing * (columns - 1)) / columns;
+          StreamBuilder<List<ProjectItem>>(
+            stream: PortfolioRepository.instance.watchProjects(),
+            initialData: PortfolioRepository.defaultProjects,
+            builder: (context, snapshot) {
+              final allProjects =
+                  snapshot.data ?? PortfolioRepository.defaultProjects;
+              final filtered = _selectedFilter == 'all'
+                  ? allProjects
+                  : allProjects
+                      .where((p) => p.category == _selectedFilter)
+                      .toList();
 
-              return Wrap(
-                spacing: spacing,
-                runSpacing: spacing,
-                children: [
-                  for (var i = 0; i < filtered.length; i++)
-                    SizedBox(
-                      width: cardWidth,
-                      child: _BountyCard(
-                        index: i,
-                        project: filtered[i],
-                        onLaunchUrl: _launchURL,
-                      ),
-                    ),
-                ],
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = isMobile ? 1 : (isCompact ? 2 : 2);
+                  const spacing = 24.0;
+                  final cardWidth =
+                      (constraints.maxWidth - spacing * (columns - 1)) /
+                          columns;
+
+                  return Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: [
+                      for (var i = 0; i < filtered.length; i++)
+                        SizedBox(
+                          width: cardWidth,
+                          child: _BountyCard(
+                            index: i,
+                            project: filtered[i],
+                            onLaunchUrl: _launchURL,
+                          ),
+                        ),
+                    ],
+                  );
+                },
               );
             },
           ),
@@ -206,17 +167,7 @@ class _FilterTabs extends StatelessWidget {
 
 class _BountyCard extends StatelessWidget {
   final int index;
-  final ({
-    String category,
-    String bounty,
-    String title,
-    String impact,
-    String description,
-    List<String> technologies,
-    String? androidUrl,
-    String? iosUrl,
-    String? githubUrl,
-  }) project;
+  final ProjectItem project;
   final Future<void> Function(String) onLaunchUrl;
 
   const _BountyCard({

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../models/skill_item.dart';
+import '../services/portfolio_repository.dart';
 import 'grand_line_components.dart';
 import 'visual_effects.dart';
 
@@ -51,155 +53,138 @@ class SkillsSection extends StatelessWidget {
 class _DevilFruitStackCard extends StatelessWidget {
   const _DevilFruitStackCard();
 
+  static (Color bg, Color fg, Color border) _pillColors(String style) {
+    switch (style) {
+      case 'gold':
+        return (AppColors.pirateGold, AppColors.onPirateGold, AppColors.ropeWood);
+      case 'parchment':
+        return (AppColors.parchment, AppColors.onParchment, AppColors.ropeWood);
+      case 'crimson':
+        return (AppColors.strawHatCrimson, Colors.white, AppColors.pirateGold);
+      case 'navy':
+      default:
+        return (AppColors.oceanNavy, AppColors.parchment, AppColors.pirateGold);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ScrollReveal(
-      staggerIndex: 0,
-      style: RevealStyle.fadeUp,
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: AppColors.deepSea,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.ropeWood, width: 2),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.only(bottom: 12),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: AppColors.darkOutlineVariant),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
+    return StreamBuilder<List<SkillItem>>(
+      stream: PortfolioRepository.instance.watchSkills(),
+      initialData: PortfolioRepository.defaultSkills,
+      builder: (context, snapshot) {
+        final skills = snapshot.data ?? PortfolioRepository.defaultSkills;
+        final paramecia =
+            skills.where((s) => s.group == 'paramecia').toList();
+        final logia = skills.where((s) => s.group != 'paramecia').toList();
+
+        return ScrollReveal(
+          staggerIndex: 0,
+          style: RevealStyle.fadeUp,
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppColors.deepSea,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.ropeWood, width: 2),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: AppColors.darkOutlineVariant),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Icon(
-                        Icons.auto_awesome_outlined,
-                        color: AppColors.treasureGold,
-                        size: 20,
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.auto_awesome_outlined,
+                            color: AppColors.treasureGold,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Devil Fruit Stack',
+                            style: AppTypography.heading(
+                              color: AppColors.parchment,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
                       Text(
-                        'Devil Fruit Stack',
-                        style: AppTypography.heading(
-                          color: AppColors.parchment,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
+                        'CORE TECH',
+                        style: AppTypography.mono(
+                          color: AppColors.treasureGold,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
+                ),
+                if (paramecia.isNotEmpty) ...[
+                  const SizedBox(height: 20),
                   Text(
-                    'CORE TECH',
+                    'PARAMECIA · MOBILE & LANGUAGES',
                     style: AppTypography.mono(
-                      color: AppColors.treasureGold,
-                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: paramecia.map((s) {
+                      final (bg, fg, border) = _pillColors(s.style);
+                      return _SkillPill(
+                        label: s.label,
+                        bg: bg,
+                        fg: fg,
+                        border: border,
+                      );
+                    }).toList(),
+                  ),
                 ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'PARAMECIA · MOBILE & LANGUAGES',
-              style: AppTypography.mono(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _SkillPill(
-                  label: 'Flutter',
-                  bg: AppColors.pirateGold,
-                  fg: AppColors.onPirateGold,
-                  border: AppColors.ropeWood,
-                ),
-                _SkillPill(
-                  label: 'Dart',
-                  bg: AppColors.pirateGold,
-                  fg: AppColors.onPirateGold,
-                  border: AppColors.ropeWood,
-                ),
-                _SkillPill(
-                  label: 'Kotlin',
-                  bg: AppColors.parchment,
-                  fg: AppColors.onParchment,
-                  border: AppColors.ropeWood,
-                ),
-                _SkillPill(
-                  label: 'Java',
-                  bg: AppColors.parchment,
-                  fg: AppColors.onParchment,
-                  border: AppColors.ropeWood,
-                ),
-                _SkillPill(
-                  label: 'Android',
-                  bg: AppColors.parchment,
-                  fg: AppColors.onParchment,
-                  border: AppColors.ropeWood,
-                ),
+                if (logia.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  Text(
+                    'LOGIA · DATABASES, APIS & TOOLS',
+                    style: AppTypography.mono(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: logia.map((s) {
+                      final (bg, fg, border) = _pillColors(s.style);
+                      return _SkillPill(
+                        label: s.label,
+                        bg: bg,
+                        fg: fg,
+                        border: border,
+                      );
+                    }).toList(),
+                  ),
+                ],
               ],
             ),
-            const SizedBox(height: 22),
-            Text(
-              'LOGIA · DATABASES, APIS & TOOLS',
-              style: AppTypography.mono(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _SkillPill(
-                  label: 'Firebase',
-                  bg: AppColors.strawHatCrimson,
-                  fg: Colors.white,
-                  border: AppColors.pirateGold,
-                ),
-                _SkillPill(
-                  label: 'REST APIs',
-                  bg: AppColors.strawHatCrimson,
-                  fg: Colors.white,
-                  border: AppColors.pirateGold,
-                ),
-                _SkillPill(
-                  label: 'MySQL',
-                  bg: AppColors.oceanNavy,
-                  fg: AppColors.parchment,
-                  border: AppColors.pirateGold,
-                ),
-                _SkillPill(
-                  label: 'MongoDB',
-                  bg: AppColors.oceanNavy,
-                  fg: AppColors.parchment,
-                  border: AppColors.pirateGold,
-                ),
-                _SkillPill(
-                  label: 'Git & GitHub',
-                  bg: AppColors.oceanNavy,
-                  fg: AppColors.parchment,
-                  border: AppColors.pirateGold,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -241,93 +226,100 @@ class _SkillPill extends StatelessWidget {
 class _HakiMasteryCard extends StatelessWidget {
   const _HakiMasteryCard();
 
+  static (Color bg, Color fg, Color border) _tierColors(String tierStyle) {
+    switch (tierStyle) {
+      case 'purple':
+        return (AppColors.hakiPurple, Colors.white, AppColors.pirateGold);
+      case 'crimson':
+        return (AppColors.strawHatCrimson, Colors.white, AppColors.pirateGold);
+      case 'gold':
+      default:
+        return (AppColors.pirateGold, AppColors.onPirateGold, AppColors.ropeWood);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ScrollReveal(
-      staggerIndex: 1,
-      style: RevealStyle.fadeUp,
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: AppColors.deepSea,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.ropeWood, width: 2),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.only(bottom: 12),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: AppColors.darkOutlineVariant),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
+    return StreamBuilder<List<HakiTierItem>>(
+      stream: PortfolioRepository.instance.watchHakiTiers(),
+      initialData: PortfolioRepository.defaultHakiTiers,
+      builder: (context, snapshot) {
+        final tiers = snapshot.data ?? PortfolioRepository.defaultHakiTiers;
+        return ScrollReveal(
+          staggerIndex: 1,
+          style: RevealStyle.fadeUp,
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppColors.deepSea,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.ropeWood, width: 2),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: AppColors.darkOutlineVariant),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Icon(
-                        Icons.shield_outlined,
-                        color: AppColors.treasureGold,
-                        size: 20,
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.shield_outlined,
+                            color: AppColors.treasureGold,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Haki Mastery Tiers',
+                            style: AppTypography.heading(
+                              color: AppColors.parchment,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
                       Text(
-                        'Haki Mastery Tiers',
-                        style: AppTypography.heading(
-                          color: AppColors.parchment,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
+                        'DISCIPLINE',
+                        style: AppTypography.mono(
+                          color: AppColors.treasureGold,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
                   ),
-                  Text(
-                    'DISCIPLINE',
-                    style: AppTypography.mono(
-                      color: AppColors.treasureGold,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
+                ),
+                const SizedBox(height: 18),
+                for (var i = 0; i < tiers.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  Builder(
+                    builder: (_) {
+                      final t = tiers[i];
+                      final (bg, fg, border) = _tierColors(t.tierStyle);
+                      return _HakiRow(
+                        badge: t.badge,
+                        badgeBg: bg,
+                        badgeFg: fg,
+                        badgeBorder: border,
+                        title: t.title,
+                        description: t.description,
+                      );
+                    },
                   ),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(height: 18),
-            const _HakiRow(
-              badge: "CONQUEROR'S",
-              badgeBg: AppColors.hakiPurple,
-              badgeFg: Colors.white,
-              badgeBorder: AppColors.pirateGold,
-              title: 'Problem-Solving & Clean Architecture',
-              description:
-                  'Designing modular cross-platform Flutter flows, state management, and scalable app structures.',
-            ),
-            const SizedBox(height: 12),
-            const _HakiRow(
-              badge: 'ARMAMENT',
-              badgeBg: AppColors.strawHatCrimson,
-              badgeFg: Colors.white,
-              badgeBorder: AppColors.pirateGold,
-              title: 'Unit Testing & Agile Methodology',
-              description:
-                  'Ensuring production stability through unit tests, structured code reviews, and sprint teamwork.',
-            ),
-            const SizedBox(height: 12),
-            const _HakiRow(
-              badge: 'OBSERVATION',
-              badgeBg: AppColors.pirateGold,
-              badgeFg: AppColors.onPirateGold,
-              badgeBorder: AppColors.ropeWood,
-              title: 'Performance & Adaptability',
-              description:
-                  'Optimizing UI responsiveness, hunting edge-case bugs, and adapting across mobile stacks.',
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

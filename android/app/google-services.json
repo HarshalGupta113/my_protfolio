@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "419720321898",
+    "project_id": "my-portfolio-2065c",
+    "storage_bucket": "my-portfolio-2065c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:419720321898:android:fa42eb81bfc4483871a313",
+        "android_client_info": {
+          "package_name": "com.example.my_protfolio"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDM_bkuJsKNFAMOXMn5Rx-tClsksDgicBI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

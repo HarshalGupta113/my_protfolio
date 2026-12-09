@@ -1,47 +1,11 @@
 import 'package:flutter/material.dart';
+import '../models/experience_item.dart';
+import '../services/portfolio_repository.dart';
 import 'grand_line_components.dart';
 import 'visual_effects.dart';
 
 class ExperienceSection extends StatelessWidget {
   const ExperienceSection({super.key});
-
-  static const _milestones = [
-    (
-      role: 'Software Engineer',
-      company: 'Enpointe Global · Full-time',
-      duration: 'Sep 2025 — Present',
-      isCurrent: true,
-      icon: Icons.navigation_outlined,
-      bullets: [
-        'Developed cross-platform mobile apps using Flutter and Dart, integrating REST APIs and third-party services',
-        'Collaborated with designers and backend teams to implement UI/UX designs and ship production releases',
-        'Optimized app performance, conducted unit testing, and participated in Agile delivery cycles',
-      ],
-    ),
-    (
-      role: 'Flutter Developer Intern',
-      company: 'Enpointe Global · Andheri West (On-site)',
-      duration: 'Feb 2025 — Aug 2025',
-      isCurrent: false,
-      icon: Icons.explore_outlined,
-      bullets: [
-        'Built cross-platform mobile features with Flutter & Dart during a 7-month on-site internship',
-        'Integrated REST APIs, collaborated on UI/UX implementation, and maintained app stability via unit testing',
-      ],
-    ),
-    (
-      role: 'Software Engineer Intern',
-      company: 'Inovec',
-      duration: 'Dec 2022 — Feb 2023',
-      isCurrent: false,
-      icon: Icons.anchor_rounded,
-      bullets: [
-        'Designed and built advanced applications and collaborated on defining and deploying new features',
-        'Integrated external APIs for enhanced functionality',
-        'Conducted unit testing for robustness and worked on bug fixes and performance improvements',
-      ],
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -60,13 +24,26 @@ class ExperienceSection extends StatelessWidget {
             isMobile: isMobile,
           ),
           const SizedBox(height: 32),
-          for (var i = 0; i < _milestones.length; i++)
-            _VoyageMilestoneTile(
-              index: i,
-              isLast: i == _milestones.length - 1,
-              isMobile: isMobile,
-              milestone: _milestones[i],
-            ),
+          StreamBuilder<List<ExperienceItem>>(
+            stream: PortfolioRepository.instance.watchExperiences(),
+            initialData: PortfolioRepository.defaultExperiences,
+            builder: (context, snapshot) {
+              final milestones =
+                  snapshot.data ?? PortfolioRepository.defaultExperiences;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < milestones.length; i++)
+                    _VoyageMilestoneTile(
+                      index: i,
+                      isLast: i == milestones.length - 1,
+                      isMobile: isMobile,
+                      milestone: milestones[i],
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -77,14 +54,7 @@ class _VoyageMilestoneTile extends StatelessWidget {
   final int index;
   final bool isLast;
   final bool isMobile;
-  final ({
-    String role,
-    String company,
-    String duration,
-    bool isCurrent,
-    IconData icon,
-    List<String> bullets,
-  }) milestone;
+  final ExperienceItem milestone;
 
   const _VoyageMilestoneTile({
     required this.index,

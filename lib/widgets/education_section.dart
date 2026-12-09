@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../models/education_item.dart';
+import '../services/portfolio_repository.dart';
 import 'grand_line_components.dart';
 import 'visual_effects.dart';
 
@@ -10,66 +12,72 @@ class EducationSection extends StatelessWidget {
     final bool isMobile = AppBreakpoints.isMobile(context);
     final bool isCompact = AppBreakpoints.isCompact(context);
 
-    final mcaCard = _TrainingScrollCard(
-      position: 0,
-      badgeLabel: 'Academic Scroll',
-      badgeBg: AppColors.strawHatCrimson,
-      badgeFg: Colors.white,
-      year: '2025',
-      degree: 'Master of Computer Application (MCA)',
-      institute:
-          'Guru Nanak Institute of Management Studies, Mumbai — Completed advanced coursework in mobile computing, software engineering, and distributed systems.',
-      gradeLabel: 'Sem I: 8.57 · Sem II: 8.36 · Sem III: 8.2',
-      trailingIcon: Icons.school_outlined,
-    );
-
-    final bscCard = _TrainingScrollCard(
-      position: 1,
-      badgeLabel: 'Grand Line Trials',
-      badgeBg: AppColors.oceanNavy,
-      badgeFg: AppColors.treasureGold,
-      year: '2022',
-      degree: 'Bachelors in Computer Science',
-      institute:
-          'N.G Acharya D.K Marathe College — Built strong foundations in Data Structures, Algorithms, Databases, and Object-Oriented Programming.',
-      gradeLabel: '7.98 CGPI · First Class',
-      trailingIcon: Icons.verified_outlined,
-    );
-
-    return SectionContainer(
-      backgroundColor: AppColors.oceanNavy,
-      topDivider: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          StitchSectionHeader(
-            icon: Icons.menu_book_outlined,
-            chapterLabel: 'Chapter III · Two-Year Timeskip',
-            title: 'Training Arc',
-            isMobile: isMobile,
-          ),
-          const SizedBox(height: 32),
-          if (isCompact)
-            Column(
-              children: [
-                mcaCard,
-                const SizedBox(height: 20),
-                bscCard,
-              ],
-            )
-          else
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: mcaCard),
-                  const SizedBox(width: 24),
-                  Expanded(child: bscCard),
-                ],
+    return StreamBuilder<List<EducationItem>>(
+      stream: PortfolioRepository.instance.watchEducation(),
+      initialData: PortfolioRepository.defaultEducation,
+      builder: (context, snapshot) {
+        final items = snapshot.data ?? PortfolioRepository.defaultEducation;
+        return SectionContainer(
+          backgroundColor: AppColors.oceanNavy,
+          topDivider: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StitchSectionHeader(
+                icon: Icons.menu_book_outlined,
+                chapterLabel: 'Chapter III · Two-Year Timeskip',
+                title: 'Training Arc',
+                isMobile: isMobile,
               ),
-            ),
-        ],
-      ),
+              const SizedBox(height: 32),
+              if (isCompact)
+                Column(
+                  children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 20),
+                      _buildCard(items[i], i),
+                    ],
+                  ],
+                )
+              else
+                Column(
+                  children: [
+                    for (var i = 0; i < items.length; i += 2) ...[
+                      if (i > 0) const SizedBox(height: 24),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: _buildCard(items[i], i)),
+                            const SizedBox(width: 24),
+                            if (i + 1 < items.length)
+                              Expanded(child: _buildCard(items[i + 1], i + 1))
+                            else
+                              const Expanded(child: SizedBox.shrink()),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCard(EducationItem item, int index) {
+    return _TrainingScrollCard(
+      position: index,
+      badgeLabel: item.badgeLabel,
+      badgeBg: item.highlight ? AppColors.strawHatCrimson : AppColors.oceanNavy,
+      badgeFg: item.highlight ? Colors.white : AppColors.treasureGold,
+      year: item.year,
+      degree: item.degree,
+      institute: item.institute,
+      gradeLabel: item.gradeLabel,
+      trailingIcon: item.icon,
     );
   }
 }

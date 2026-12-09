@@ -1,10 +1,23 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:responsive_framework/responsive_framework.dart';
+import 'firebase_options.dart';
+import 'screens/admin_screen.dart';
 import 'screens/portfolio_home.dart';
 import 'widgets/visual_effects.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (DefaultFirebaseOptions.isConfigured) {
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    } catch (e) {
+      debugPrint('Firebase initialization skipped: $e');
+    }
+  }
   runApp(const PortfolioApp());
 }
 
@@ -37,7 +50,11 @@ class PortfolioApp extends StatelessWidget {
           const Breakpoint(start: 1921, end: double.infinity, name: '4K'),
         ],
       ),
-      home: const PortfolioHome(),
+      initialRoute: '/',
+      routes: {
+        '/': (_) => const PortfolioHome(),
+        '/admin': (_) => const AdminScreen(),
+      },
     );
   }
 }

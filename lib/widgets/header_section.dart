@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../models/site_profile.dart';
+import '../services/portfolio_repository.dart';
 import 'grand_line_components.dart';
 import 'nautical_artwork.dart';
 import 'visual_effects.dart';
@@ -39,93 +41,107 @@ class HeaderSection extends StatelessWidget {
     final reduce = Motion.reduce(context);
     final hPad = AppBreakpoints.horizontalPadding(context);
 
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.oceanNavy, AppColors.deepSeaLow],
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: HeroParticles(enabled: !reduce, pointer: pointer),
+    return StreamBuilder<SiteProfile>(
+      stream: PortfolioRepository.instance.watchProfile(),
+      initialData: SiteProfile.defaults,
+      builder: (context, snapshot) {
+        final profile = snapshot.data ?? SiteProfile.defaults;
+        return Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [AppColors.oceanNavy, AppColors.deepSeaLow],
+            ),
           ),
-          if (!isMobile)
-            const Positioned(
-              right: -70,
-              top: 90,
-              child: IgnorePointer(
-                child: GrandLineCompassWatermark(size: 360),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: HeroParticles(enabled: !reduce, pointer: pointer),
               ),
-            ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: OceanHorizonScene(
-              enabled: !reduce,
-              height: isMobile ? 54 : 92,
-              showShip: !isMobile,
-            ),
-          ),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1160),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  hPad,
-                  isCompact ? 96 : 132,
-                  hPad,
-                  isCompact ? 72 : 108,
+              if (!isMobile)
+                const Positioned(
+                  right: -70,
+                  top: 90,
+                  child: IgnorePointer(
+                    child: GrandLineCompassWatermark(size: 360),
+                  ),
                 ),
-                child: isCompact
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          _WantedPosterCard(isMobile: isMobile, reduce: reduce),
-                          const SizedBox(height: 36),
-                          _CaptainIntro(
-                            isMobile: isMobile,
-                            reduce: reduce,
-                            onBountiesTap: onBountiesTap,
-                            onContactTap: onContactTap,
-                            onLaunchUrl: _launchURL,
-                          ),
-                        ],
-                      )
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            flex: 5,
-                            child: Center(
-                              child: _WantedPosterCard(
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: OceanHorizonScene(
+                  enabled: !reduce,
+                  height: isMobile ? 54 : 92,
+                  showShip: !isMobile,
+                ),
+              ),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1160),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      hPad,
+                      isCompact ? 96 : 132,
+                      hPad,
+                      isCompact ? 72 : 108,
+                    ),
+                    child: isCompact
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              _WantedPosterCard(
                                 isMobile: isMobile,
                                 reduce: reduce,
+                                profile: profile,
                               ),
-                            ),
+                              const SizedBox(height: 36),
+                              _CaptainIntro(
+                                isMobile: isMobile,
+                                reduce: reduce,
+                                profile: profile,
+                                onBountiesTap: onBountiesTap,
+                                onContactTap: onContactTap,
+                                onLaunchUrl: _launchURL,
+                              ),
+                            ],
+                          )
+                        : Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                flex: 5,
+                                child: Center(
+                                  child: _WantedPosterCard(
+                                    isMobile: isMobile,
+                                    reduce: reduce,
+                                    profile: profile,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 48),
+                              Expanded(
+                                flex: 7,
+                                child: _CaptainIntro(
+                                  isMobile: isMobile,
+                                  reduce: reduce,
+                                  profile: profile,
+                                  onBountiesTap: onBountiesTap,
+                                  onContactTap: onContactTap,
+                                  onLaunchUrl: _launchURL,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 48),
-                          Expanded(
-                            flex: 7,
-                            child: _CaptainIntro(
-                              isMobile: isMobile,
-                              reduce: reduce,
-                              onBountiesTap: onBountiesTap,
-                              onContactTap: onContactTap,
-                              onLaunchUrl: _launchURL,
-                            ),
-                          ),
-                        ],
-                      ),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -133,8 +149,13 @@ class HeaderSection extends StatelessWidget {
 class _WantedPosterCard extends StatelessWidget {
   final bool isMobile;
   final bool reduce;
+  final SiteProfile profile;
 
-  const _WantedPosterCard({required this.isMobile, required this.reduce});
+  const _WantedPosterCard({
+    required this.isMobile,
+    required this.reduce,
+    required this.profile,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -241,7 +262,7 @@ class _WantedPosterCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'HARSHAL GUPTA',
+                  profile.posterName,
                   textAlign: TextAlign.center,
                   style: AppTypography.heading(
                     color: AppColors.onParchment,
@@ -279,7 +300,7 @@ class _WantedPosterCard extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerRight,
                           child: Text(
-                            '฿ 1,500,000,000-',
+                            profile.bounty,
                             style: AppTypography.heading(
                               color: AppColors.strawHatCrimson,
                               fontSize: isMobile ? 15 : 16,
@@ -293,7 +314,7 @@ class _WantedPosterCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'MARINE HQ · SOFTWARE & FLUTTER DIVISION',
+                  profile.division,
                   textAlign: TextAlign.center,
                   style: AppTypography.mono(
                     color: AppColors.parchmentMuted,
@@ -314,6 +335,7 @@ class _WantedPosterCard extends StatelessWidget {
 class _CaptainIntro extends StatelessWidget {
   final bool isMobile;
   final bool reduce;
+  final SiteProfile profile;
   final VoidCallback? onBountiesTap;
   final VoidCallback? onContactTap;
   final Future<void> Function(String) onLaunchUrl;
@@ -321,6 +343,7 @@ class _CaptainIntro extends StatelessWidget {
   const _CaptainIntro({
     required this.isMobile,
     required this.reduce,
+    required this.profile,
     required this.onBountiesTap,
     required this.onContactTap,
     required this.onLaunchUrl,
@@ -352,7 +375,7 @@ class _CaptainIntro extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'SET SAIL FOR PRODUCTION',
+                    profile.statusBadge,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.mono(
                       color: AppColors.treasureGold,
@@ -371,7 +394,7 @@ class _CaptainIntro extends StatelessWidget {
           index: 2,
           reduce: reduce,
           child: Text(
-            'Flutter & Full-Stack Navigator',
+            profile.headline,
             style: AppTypography.heading(
               color: AppColors.parchment,
               fontSize: isMobile ? 32 : 52,
@@ -386,7 +409,7 @@ class _CaptainIntro extends StatelessWidget {
           index: 3,
           reduce: reduce,
           child: Text(
-            'I build fast, cross-platform Flutter apps and resilient backends built to weather any storm on the Grand Line. From pixel-accurate mobile UI to production releases on Google Play & the App Store.',
+            profile.subheadline,
             style: AppTypography.sans(
               color: AppColors.textSecondary,
               fontSize: 16,
@@ -430,14 +453,23 @@ class _CaptainIntro extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Expanded(
-                  child: _CoordStat(value: '2+ Yrs', label: 'VOYAGE TIME'),
+                Expanded(
+                  child: _CoordStat(
+                    value: profile.stat1Value,
+                    label: profile.stat1Label,
+                  ),
                 ),
-                const Expanded(
-                  child: _CoordStat(value: '4+', label: 'APPS SHIPPED'),
+                Expanded(
+                  child: _CoordStat(
+                    value: profile.stat2Value,
+                    label: profile.stat2Label,
+                  ),
                 ),
-                const Expanded(
-                  child: _CoordStat(value: '99.8%', label: 'CRASH-FREE'),
+                Expanded(
+                  child: _CoordStat(
+                    value: profile.stat3Value,
+                    label: profile.stat3Label,
+                  ),
                 ),
               ],
             ),
@@ -451,23 +483,30 @@ class _CaptainIntro extends StatelessWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
-              _SocialPill(
-                icon: FontAwesomeIcons.github,
-                label: 'GitHub',
-                onTap: () => onLaunchUrl('https://github.com/harshalgupta113'),
-              ),
-              _SocialPill(
-                icon: FontAwesomeIcons.linkedinIn,
-                label: 'LinkedIn',
-                onTap: () => onLaunchUrl(
-                  'https://www.linkedin.com/in/harshal-g-510624136/',
+              if (profile.githubUrl.isNotEmpty)
+                _SocialPill(
+                  icon: FontAwesomeIcons.github,
+                  label: 'GitHub',
+                  onTap: () => onLaunchUrl(profile.githubUrl),
                 ),
-              ),
-              _SocialPill(
-                icon: FontAwesomeIcons.envelope,
-                label: 'Email',
-                onTap: () => onLaunchUrl('mailto:harshalgupta113@gmail.com'),
-              ),
+              if (profile.linkedinUrl.isNotEmpty)
+                _SocialPill(
+                  icon: FontAwesomeIcons.linkedinIn,
+                  label: 'LinkedIn',
+                  onTap: () => onLaunchUrl(profile.linkedinUrl),
+                ),
+              if (profile.email.isNotEmpty)
+                _SocialPill(
+                  icon: FontAwesomeIcons.envelope,
+                  label: 'Email',
+                  onTap: () => onLaunchUrl('mailto:${profile.email}'),
+                ),
+              if (profile.resumeUrl.isNotEmpty)
+                _SocialPill(
+                  icon: FontAwesomeIcons.fileLines,
+                  label: 'Resume',
+                  onTap: () => onLaunchUrl(profile.resumeUrl),
+                ),
             ],
           ),
         ),

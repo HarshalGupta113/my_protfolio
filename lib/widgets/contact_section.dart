@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import '../models/site_profile.dart';
+import '../services/portfolio_repository.dart';
 import 'grand_line_components.dart';
 import 'visual_effects.dart';
 
@@ -24,8 +26,6 @@ class _ContactSectionState extends State<ContactSection> {
   final _messageController = TextEditingController();
   bool _sending = false;
   bool _sentSuccess = false;
-
-  static const _inbox = 'harshalgupta113@gmail.com';
 
   @override
   void dispose() {
@@ -47,7 +47,7 @@ class _ContactSectionState extends State<ContactSection> {
     }
   }
 
-  Future<void> _submitForm(BuildContext context) async {
+  Future<void> _submitForm(BuildContext context, String inbox) async {
     if (_sending || !_formKey.currentState!.validate()) return;
 
     final name = _nameController.text.trim();
@@ -63,7 +63,7 @@ class _ContactSectionState extends State<ContactSection> {
     try {
       final response = await http
           .post(
-            Uri.parse('https://formsubmit.co/ajax/$_inbox'),
+            Uri.parse('https://formsubmit.co/ajax/$inbox'),
             headers: const {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
@@ -101,7 +101,7 @@ class _ContactSectionState extends State<ContactSection> {
     }
 
     final mailto = Uri.encodeFull(
-      'mailto:$_inbox?subject=Grand Line Dispatch from $name&body='
+      'mailto:$inbox?subject=Grand Line Dispatch from $name&body='
       'Name: $name\nEmail: $email\n\n$message',
     );
     await _launchURL(mailto);
@@ -112,52 +112,63 @@ class _ContactSectionState extends State<ContactSection> {
     final bool isMobile = AppBreakpoints.isMobile(context);
     final bool isCompact = AppBreakpoints.isCompact(context);
 
-    return Column(
-      children: [
-        SectionContainer(
-          backgroundColor: AppColors.oceanNavy,
-          topDivider: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              StitchSectionHeader(
-                icon: Icons.call_outlined,
-                chapterLabel: 'Chapter VI · Open Frequency',
-                title: 'Send a Den Den Mushi',
-                isMobile: isMobile,
-              ),
-              const SizedBox(height: 32),
-              if (isCompact)
-                Column(
-                  children: [
-                    _buildHailShipPanel(),
-                    const SizedBox(height: 24),
-                    _buildDispatchFormPanel(context, isMobile),
-                  ],
-                )
-              else
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(flex: 5, child: _buildHailShipPanel()),
-                      const SizedBox(width: 28),
-                      Expanded(
-                        flex: 7,
-                        child: _buildDispatchFormPanel(context, isMobile),
-                      ),
-                    ],
+    return StreamBuilder<SiteProfile>(
+      stream: PortfolioRepository.instance.watchProfile(),
+      initialData: SiteProfile.defaults,
+      builder: (context, snapshot) {
+        final profile = snapshot.data ?? SiteProfile.defaults;
+        return Column(
+          children: [
+            SectionContainer(
+              backgroundColor: AppColors.oceanNavy,
+              topDivider: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StitchSectionHeader(
+                    icon: Icons.call_outlined,
+                    chapterLabel: 'Chapter VI · Open Frequency',
+                    title: 'Send a Den Den Mushi',
+                    isMobile: isMobile,
                   ),
-                ),
-            ],
-          ),
-        ),
-        _StitchFooter(onBackToTop: widget.onBackToTop),
-      ],
+                  const SizedBox(height: 32),
+                  if (isCompact)
+                    Column(
+                      children: [
+                        _buildHailShipPanel(profile),
+                        const SizedBox(height: 24),
+                        _buildDispatchFormPanel(context, isMobile, profile.email),
+                      ],
+                    )
+                  else
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(flex: 5, child: _buildHailShipPanel(profile)),
+                          const SizedBox(width: 28),
+                          Expanded(
+                            flex: 7,
+                            child: _buildDispatchFormPanel(
+                              context,
+                              isMobile,
+                              profile.email,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            _StitchFooter(onBackToTop: widget.onBackToTop),
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildHailShipPanel() {
+  Widget _buildHailShipPanel(SiteProfile profile) {
     return ScrollReveal(
       staggerIndex: 0,
       style: RevealStyle.fadeUp,
@@ -194,7 +205,7 @@ class _ContactSectionState extends State<ContactSection> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Hail the Ship Directly',
+                  profile.contactHeadline,
                   style: AppTypography.heading(
                     color: AppColors.parchment,
                     fontSize: 20,
@@ -203,7 +214,7 @@ class _ContactSectionState extends State<ContactSection> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Recruiting a Flutter & Software Navigator or planning an ambitious voyage? Drop a bottle-mail scroll or signal me directly.',
+                  profile.contactSubtext,
                   style: AppTypography.sans(
                     color: AppColors.textSecondary,
                     fontSize: 14,
@@ -226,7 +237,7 @@ class _ContactSectionState extends State<ContactSection> {
                   MouseRegion(
                     cursor: SystemMouseCursors.click,
                     child: GestureDetector(
-                      onTap: () => _launchURL('mailto:$_inbox'),
+                      onTap: () => _launchURL('mailto:${profile.email}'),
                       child: Row(
                         children: [
                           const Icon(
@@ -237,7 +248,7 @@ class _ContactSectionState extends State<ContactSection> {
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              _inbox,
+                              profile.email,
                               style: AppTypography.mono(
                                 color: AppColors.treasureGold,
                                 fontSize: 13,
@@ -254,19 +265,18 @@ class _ContactSectionState extends State<ContactSection> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _LinkChip(
-                        icon: FontAwesomeIcons.github,
-                        label: 'GitHub',
-                        onTap: () =>
-                            _launchURL('https://github.com/harshalgupta113'),
-                      ),
-                      _LinkChip(
-                        icon: FontAwesomeIcons.linkedinIn,
-                        label: 'LinkedIn',
-                        onTap: () => _launchURL(
-                          'https://www.linkedin.com/in/harshal-g-510624136/',
+                      if (profile.githubUrl.isNotEmpty)
+                        _LinkChip(
+                          icon: FontAwesomeIcons.github,
+                          label: 'GitHub',
+                          onTap: () => _launchURL(profile.githubUrl),
                         ),
-                      ),
+                      if (profile.linkedinUrl.isNotEmpty)
+                        _LinkChip(
+                          icon: FontAwesomeIcons.linkedinIn,
+                          label: 'LinkedIn',
+                          onTap: () => _launchURL(profile.linkedinUrl),
+                        ),
                     ],
                   ),
                 ],
@@ -278,7 +288,11 @@ class _ContactSectionState extends State<ContactSection> {
     );
   }
 
-  Widget _buildDispatchFormPanel(BuildContext context, bool isMobile) {
+  Widget _buildDispatchFormPanel(
+    BuildContext context,
+    bool isMobile,
+    String inbox,
+  ) {
     return ScrollReveal(
       staggerIndex: 1,
       style: RevealStyle.fadeUp,
@@ -398,7 +412,7 @@ class _ContactSectionState extends State<ContactSection> {
                     label: _sending ? 'Transmitting...' : 'Transmit Signal',
                     icon: Icons.send_outlined,
                     primary: true,
-                    onPressed: () => _submitForm(context),
+                    onPressed: () => _submitForm(context, inbox),
                   ),
                   if (_sentSuccess)
                     Text(
@@ -589,30 +603,62 @@ class _StitchFooter extends StatelessWidget {
                   fontSize: 13.5,
                 ),
               ),
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: onBackToTop,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        "BACK TO CROW'S NEST",
-                        style: AppTypography.mono(
-                          color: AppColors.treasureGold,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+              Wrap(
+                spacing: 20,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).pushNamed('/admin'),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.lock_outline_rounded,
+                            color: AppColors.textMuted,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'ADMIN',
+                            style: AppTypography.mono(
+                              color: AppColors.textMuted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.arrow_upward_rounded,
-                        color: AppColors.treasureGold,
-                        size: 16,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                  MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: onBackToTop,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            "BACK TO CROW'S NEST",
+                            style: AppTypography.mono(
+                              color: AppColors.treasureGold,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.arrow_upward_rounded,
+                            color: AppColors.treasureGold,
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

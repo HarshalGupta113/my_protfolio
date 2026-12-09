@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../models/site_profile.dart';
+import '../services/portfolio_repository.dart';
 import 'grand_line_components.dart';
 import 'visual_effects.dart';
 
@@ -41,51 +43,66 @@ class _AboutSectionState extends State<AboutSection> {
     final bool isMobile = AppBreakpoints.isMobile(context);
     final bool isCompact = AppBreakpoints.isCompact(context);
 
-    return SectionContainer(
-      backgroundColor: AppColors.oceanNavy,
-      topDivider: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          StitchSectionHeader(
-            icon: Icons.explore_outlined,
-            chapterLabel: "Chapter I · Ship's Log",
-            title: 'The Navigator',
-            isMobile: isMobile,
+    return StreamBuilder<SiteProfile>(
+      stream: PortfolioRepository.instance.watchProfile(),
+      initialData: SiteProfile.defaults,
+      builder: (context, snapshot) {
+        final profile = snapshot.data ?? SiteProfile.defaults;
+        return SectionContainer(
+          backgroundColor: AppColors.oceanNavy,
+          topDivider: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StitchSectionHeader(
+                icon: Icons.explore_outlined,
+                chapterLabel: "Chapter I · Ship's Log",
+                title: 'The Navigator',
+                isMobile: isMobile,
+              ),
+              const SizedBox(height: 28),
+              ScrollReveal(
+                style: RevealStyle.fadeUp,
+                dy: 18,
+                child: ParchmentCard(
+                  borderWidth: 4,
+                  showRivets: true,
+                  padding: EdgeInsets.all(isMobile ? 20 : 32),
+                  child: isCompact
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildBioNarrative(profile),
+                            const SizedBox(height: 28),
+                            _buildCaptainsStats(profile),
+                          ],
+                        )
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 7, child: _buildBioNarrative(profile)),
+                            const SizedBox(width: 32),
+                            Expanded(
+                              flex: 5,
+                              child: _buildCaptainsStats(profile),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 28),
-          ScrollReveal(
-            style: RevealStyle.fadeUp,
-            dy: 18,
-            child: ParchmentCard(
-              borderWidth: 4,
-              showRivets: true,
-              padding: EdgeInsets.all(isMobile ? 20 : 32),
-              child: isCompact
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildBioNarrative(),
-                        const SizedBox(height: 28),
-                        _buildCaptainsStats(),
-                      ],
-                    )
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 7, child: _buildBioNarrative()),
-                        const SizedBox(width: 32),
-                        Expanded(flex: 5, child: _buildCaptainsStats()),
-                      ],
-                    ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildBioNarrative() {
+  Widget _buildBioNarrative(SiteProfile profile) {
+    final roles = profile.aboutRoles.isEmpty
+        ? SiteProfile.defaults.aboutRoles
+        : profile.aboutRoles;
+    final activeRole = roles[_roleIndex % roles.length];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -106,7 +123,7 @@ class _AboutSectionState extends State<AboutSection> {
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
               child: Container(
-                key: ValueKey(_roleIndex),
+                key: ValueKey(activeRole),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 5,
@@ -117,7 +134,7 @@ class _AboutSectionState extends State<AboutSection> {
                   border: Border.all(color: AppColors.pirateGold),
                 ),
                 child: Text(
-                  _roles[_roleIndex],
+                  activeRole,
                   style: AppTypography.mono(
                     color: AppColors.treasureGold,
                     fontSize: 12,
@@ -130,7 +147,7 @@ class _AboutSectionState extends State<AboutSection> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Charting clean architecture from mobile screens to cloud backends.',
+          profile.aboutTitle,
           style: AppTypography.heading(
             color: AppColors.onParchment,
             fontSize: 22,
@@ -140,27 +157,35 @@ class _AboutSectionState extends State<AboutSection> {
         ),
         const SizedBox(height: 14),
         Text(
-          "I'm Harshal Naresh Gupta — a Flutter Developer and Software Engineer with a Master of Computer Application (MCA, 2025) from Guru Nanak Institute of Management Studies, Mumbai. Just as Nami charts unpredictable Grand Line currents, I turn product requirements into reliable, high-frame-rate mobile apps.",
+          profile.aboutBioPrimary,
           style: AppTypography.sans(
             color: AppColors.parchmentInk,
             fontSize: 15.5,
             height: 1.65,
           ),
         ),
-        const SizedBox(height: 12),
-        Text(
-          "From shipping production Flutter apps as a Software Engineer at Enpointe Global to building mobile experiences at Inovec, I focus on clean state management, REST API integrations, Agile delivery, and thorough unit testing.",
-          style: AppTypography.sans(
-            color: AppColors.parchmentMuted,
-            fontSize: 14,
-            height: 1.6,
+        if (profile.aboutBioSecondary.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            profile.aboutBioSecondary,
+            style: AppTypography.sans(
+              color: AppColors.parchmentMuted,
+              fontSize: 14,
+              height: 1.6,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
 
-  Widget _buildCaptainsStats() {
+  Widget _buildCaptainsStats(SiteProfile profile) {
+    const palette = [
+      (AppColors.strawHatCrimson, AppColors.strawHatCrimson),
+      (AppColors.oceanNavy, AppColors.oceanNavy),
+      (AppColors.ropeWood, AppColors.parchmentInk),
+    ];
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -198,29 +223,16 @@ class _AboutSectionState extends State<AboutSection> {
             ),
           ),
           const SizedBox(height: 16),
-          const _StatBar(
-            label: 'Flutter & Dart Mastery',
-            percentText: '92%',
-            fraction: 0.92,
-            barColor: AppColors.strawHatCrimson,
-            valueColor: AppColors.strawHatCrimson,
-          ),
-          const SizedBox(height: 14),
-          const _StatBar(
-            label: 'REST APIs & Firebase',
-            percentText: '88%',
-            fraction: 0.88,
-            barColor: AppColors.oceanNavy,
-            valueColor: AppColors.oceanNavy,
-          ),
-          const SizedBox(height: 14),
-          const _StatBar(
-            label: 'UI Craft & Android',
-            percentText: '90%',
-            fraction: 0.90,
-            barColor: AppColors.ropeWood,
-            valueColor: AppColors.parchmentInk,
-          ),
+          for (var i = 0; i < profile.captainStats.length; i++) ...[
+            if (i > 0) const SizedBox(height: 14),
+            _StatBar(
+              label: profile.captainStats[i].label,
+              percentText: '${profile.captainStats[i].percent}%',
+              fraction: profile.captainStats[i].fraction,
+              barColor: palette[i % palette.length].$1,
+              valueColor: palette[i % palette.length].$2,
+            ),
+          ],
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.only(top: 12),
@@ -241,7 +253,7 @@ class _AboutSectionState extends State<AboutSection> {
                   ),
                 ),
                 Text(
-                  'Mumbai · Remote Ready',
+                  profile.homePort,
                   style: AppTypography.mono(
                     color: AppColors.onParchment,
                     fontSize: 12,
